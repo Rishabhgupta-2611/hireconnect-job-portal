@@ -11,6 +11,9 @@ build/
 out/
 .mvn/wrapper/maven-wrapper.jar
 .m2/
+.m2-api/
+.m2-discovery/
+.m2-wrapper/
 
 *.log
 *.tmp
