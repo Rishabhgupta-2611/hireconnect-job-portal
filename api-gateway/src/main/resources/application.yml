@@ -18,6 +18,10 @@ spring:
               uri: lb://notification-service
               predicates:
                 - Path=/notifications/**
+            - id: profile-service
+              uri: lb://profile-service
+              predicates:
+                - Path=/profiles/**
 
 eureka:
   client:

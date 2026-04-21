@@ -1,20 +1,31 @@
-# HireConnect Microservices
+# HireConnect
 
-HireConnect is a Spring Boot microservices backend centered on service discovery, edge routing, and authentication. This repository currently focuses on three core services:
+HireConnect is a microservices-based job portal backend built with Spring Boot and Spring Cloud. The current implementation focuses on service discovery, centralized routing, authentication, and profile management for candidates and recruiters.
 
-- `discovery-server`: Eureka registry for service discovery
-- `api-gateway`: single entry point with JWT-based route protection
-- `auth-service`: user registration, login, token refresh, JWT validation, OAuth2 GitHub login, Flyway migrations, Redis-backed logout blacklist, and RabbitMQ event publishing
+## Overview
 
-Supporting infrastructure for local and Docker runs:
+The project is currently implemented up to these four services:
+
+- `discovery-server`
+- `api-gateway`
+- `auth-service`
+- `profile-service`
+
+Supporting infrastructure used by the current stack:
 
 - PostgreSQL
 - Redis
 - RabbitMQ
+- Docker Compose
 
-The repository also contains an optional `notification-service`, but the core startup and verification flow below is written around the three services above.
+## Current Implemented Services
 
-## Architecture
+- `discovery-server`: Eureka service registry used for service discovery.
+- `api-gateway`: single entry point for client requests with route forwarding and JWT-aware gateway security.
+- `auth-service`: user registration, login, JWT token issuance, refresh token flow, token validation, and GitHub OAuth login.
+- `profile-service`: candidate and recruiter profile management with secured CRUD APIs, resume upload support, and Swagger documentation.
+
+## Architecture / Service Flow
 
 ```text
 Client / Frontend
@@ -23,66 +34,89 @@ Client / Frontend
   api-gateway :8080
        |
        +--> auth-service :8081
-               |
-               +--> PostgreSQL :5432
-               +--> Redis :6379
-               +--> RabbitMQ :5672
+       |
+       +--> profile-service :8082
        |
        v
 discovery-server :8761
+
+Shared Infrastructure
+  - PostgreSQL :5432
+  - Redis :6379
+  - RabbitMQ :5672
 ```
 
-Key runtime flow:
+Current interaction flow:
 
-1. `discovery-server` starts first and exposes the Eureka dashboard.
-2. `auth-service` and `api-gateway` register themselves with Eureka.
-3. `api-gateway` routes `/auth/**`, `/oauth2/**`, and `/login/**` to `auth-service` using `lb://auth-service`.
-4. JWT validation happens at the gateway for protected routes and inside `auth-service` for auth-related token operations.
+1. `discovery-server` starts first and acts as the Eureka registry.
+2. `auth-service`, `profile-service`, and `api-gateway` register with Eureka.
+3. `api-gateway` routes client traffic to internal services using service discovery.
+4. `auth-service` handles identity, login, refresh tokens, and OAuth callbacks.
+5. `profile-service` exposes secured candidate and recruiter profile APIs.
+6. JWT-based authentication is used across secured APIs so services can work behind the gateway cleanly.
 
-## Prerequisites
+## Tech Stack
 
 - Java 21
-- Maven 3.9+ or the included Maven wrappers
-- Docker Desktop / Docker Engine with Docker Compose support
-- Git
+- Spring Boot
+- Spring Cloud Gateway
+- Eureka Server
+- Spring Security
+- JWT
+- PostgreSQL
+- Redis
+- RabbitMQ
+- Docker / Docker Compose
+- Swagger / OpenAPI
+- Maven
 
-## Environment Variables
+## Project Structure
 
-Create a root `.env` from `.env.example` before running Docker.
-
-```bash
-cp .env.example .env
+```text
+HireConnect/
+|-- discovery-server/
+|-- api-gateway/
+|-- auth-service/
+|-- profile-service/
+|-- docker-compose.yml
+|-- .env.example
+`-- README.md
 ```
 
-Required variables:
+## Completed Features
 
-| Variable | Purpose |
-| --- | --- |
-| `POSTGRES_DB` | PostgreSQL database name |
-| `POSTGRES_USER` | PostgreSQL username |
-| `POSTGRES_PASSWORD` | PostgreSQL password |
-| `SPRING_DATASOURCE_USERNAME` | JDBC username for services |
-| `SPRING_DATASOURCE_PASSWORD` | JDBC password for services |
-| `SPRING_RABBITMQ_USERNAME` | RabbitMQ username |
-| `SPRING_RABBITMQ_PASSWORD` | RabbitMQ password |
-| `JWT_SECRET` | Shared JWT signing secret used by `auth-service` and `api-gateway` |
-| `JWT_EXPIRATION` | Access-token lifetime in milliseconds |
-| `GITHUB_CLIENT_ID` | GitHub OAuth client ID for `auth-service` |
-| `GITHUB_CLIENT_SECRET` | GitHub OAuth client secret for `auth-service` |
-| `GITHUB_REDIRECT_URI` | OAuth callback URI, typically `http://localhost:8080/login/oauth2/code/github` |
-| `FRONTEND_URL` | Frontend base URL used after OAuth login |
-| `CORS_ALLOWED_ORIGIN_PATTERNS` | Allowed frontend origins for `auth-service` and `api-gateway` |
-| `COOKIE_SECURE` | Whether OAuth cookies should be marked secure |
-| `SPRING_MAIL_USERNAME` | Mail username if notification flow is enabled |
-| `SPRING_MAIL_PASSWORD` | Mail password if notification flow is enabled |
+- Service discovery using Eureka
+- Central API routing through API Gateway
+- User registration and login
+- JWT authentication and refresh token flow
+- GitHub OAuth login support in `auth-service`
+- Candidate and recruiter profile management
+- Secured profile CRUD APIs
+- Dockerized multi-service startup with Docker Compose
+- Swagger / OpenAPI documentation for implemented services
 
-Notes:
+## API / Access URLs
 
-- Do not commit `.env`.
-- Keep `JWT_SECRET` identical for both `auth-service` and `api-gateway`.
-- `.env.example` contains placeholder values only.
+Local URLs for the current implementation:
 
-## Local Run
+- Eureka dashboard: `http://localhost:8761`
+- API Gateway base URL: `http://localhost:8080`
+- Auth service Swagger UI: `http://localhost:8081/swagger-ui.html`
+- Auth service OpenAPI docs: `http://localhost:8081/v3/api-docs`
+- Profile service Swagger UI: `http://localhost:8082/swagger-ui.html`
+- Profile service OpenAPI docs: `http://localhost:8082/v3/api-docs`
+- Profile service Actuator health: `http://localhost:8082/actuator/health`
+
+Gateway routes currently available:
+
+- `/auth/**`
+- `/oauth2/**`
+- `/login/**`
+- `/profiles/**`
+
+## How to Run the Project
+
+### Local Development
 
 Start infrastructure first:
 
@@ -103,22 +137,33 @@ cd auth-service
 ```
 
 ```powershell
+cd profile-service
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local
+```
+
+```powershell
 cd api-gateway
 .\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-## Docker Run
+### Docker Setup
 
-Bring up the core stack with infrastructure:
+Create a root `.env` file from `.env.example`:
 
-```powershell
-docker compose up -d --build postgres redis rabbitmq discovery-server auth-service api-gateway
+```bash
+cp .env.example .env
 ```
 
-Tail logs if needed:
+Start the current stack:
 
 ```powershell
-docker compose logs -f discovery-server auth-service api-gateway
+docker compose up -d --build postgres redis rabbitmq discovery-server auth-service profile-service api-gateway
+```
+
+View logs if needed:
+
+```powershell
+docker compose logs -f discovery-server auth-service profile-service api-gateway
 ```
 
 Stop the stack:
@@ -127,109 +172,41 @@ Stop the stack:
 docker compose down
 ```
 
-Remove containers and volumes:
+## Environment Variables
 
-```powershell
-docker compose down -v
-```
+- Docker Compose uses the root global `.env` file beside `docker-compose.yml`.
+- Use `.env.example` as the safe template for required variables.
+- Do not commit real secrets to GitHub.
+- Service-local `application-local.yml` files are for local development only.
+- If a service gitignores its `application-local.yml`, keep it local and do not push it.
+- Shared secrets such as `JWT_SECRET` must stay consistent across services that validate the same token.
 
-## Service Ports
+## Current Status
 
-| Component | Port |
-| --- | --- |
-| API Gateway | `8080` |
-| Auth Service | `8081` |
-| Discovery Server | `8761` |
-| PostgreSQL | `5432` |
-| Redis | `6379` |
-| RabbitMQ AMQP | `5672` |
-| RabbitMQ Management UI | `15672` |
+The following services are currently implemented and usable:
 
-## Eureka Dashboard
+- `discovery-server`
+- `api-gateway`
+- `auth-service`
+- `profile-service`
 
-Open the Eureka dashboard at:
+This means the project already supports service discovery, centralized routing, authentication, and profile management as the current working backend foundation.
 
-```text
-http://localhost:8761
-```
+## Planned / Upcoming Services
 
-Once everything is healthy, you should see `AUTH-SERVICE` and `API-GATEWAY` registered.
+The following services are planned for future implementation and should not be considered completed yet:
 
-## Sample cURL Auth Flow
+- `job-service`
+- `application-service`
+- `interview-service`
+- `notification-service`
+- `subscription-service`
+- `analytics-service`
 
-Register a user through the gateway:
+## Notes for Demo / GitHub
 
-```bash
-curl -i -X POST http://localhost:8080/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email":"candidate@example.com",
-    "password":"StrongPass123",
-    "mobile":"9876543210",
-    "fullName":"Candidate User",
-    "role":"CANDIDATE"
-  }'
-```
+- This repository reflects the current backend progress honestly up to the first four core services.
+- The current setup is suitable for demo, placement discussion, and incremental microservices expansion.
+- For Docker-based runs, prefer the root `.env` workflow.
 
-Log in and receive access + refresh tokens:
-
-```bash
-curl -i -X POST http://localhost:8080/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email":"candidate@example.com",
-    "password":"StrongPass123"
-  }'
-```
-
-Validate an access token:
-
-```bash
-curl -i http://localhost:8080/auth/validate \
-  -H "Authorization: Bearer <ACCESS_TOKEN>"
-```
-
-Refresh an access token:
-
-```bash
-curl -i -X POST http://localhost:8080/auth/refresh \
-  -H "Content-Type: application/json" \
-  -d '{
-    "refreshToken":"<REFRESH_TOKEN>"
-  }'
-```
-
-Check that protected routes reject missing tokens:
-
-```bash
-curl -i http://localhost:8080/notifications
-```
-
-Expected result: `401 Unauthorized` from the gateway security layer when no bearer token is supplied.
-
-## Build Verification
-
-Useful verification commands:
-
-```powershell
-cd auth-service
-mvn test
-```
-
-```powershell
-cd api-gateway
-mvn test
-```
-
-```powershell
-cd discovery-server
-mvn test
-```
-
-## GitHub Readiness Checklist
-
-- `.env` is ignored
-- `.env.example` contains placeholders only
-- Docker build contexts exclude `.env` and `target/`
-- `auth-service`, `docker-compose.yml`, `docker/postgres/init.sql`, and gateway security classes must be committed before push
-- Review `git status` before pushing to confirm only intended project files are staged
+Built as part of the HireConnect microservices job portal project.
