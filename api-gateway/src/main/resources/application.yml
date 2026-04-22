@@ -26,6 +26,10 @@ spring:
               uri: lb://application-service
               predicates:
                 - Path=/applications/**
+            - id: interview-service
+              uri: lb://interview-service
+              predicates:
+                - Path=/interviews/**
 
 eureka:
   client:
