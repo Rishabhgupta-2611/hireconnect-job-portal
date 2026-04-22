@@ -62,8 +62,15 @@ management:
       show-details: when-authorized
       probes:
         enabled: true
+      group:
+        liveness:
+          include: livenessState,ping
+        readiness:
+          include: readinessState,db,diskSpace
   health:
     elasticsearch:
+      enabled: false
+    rabbit:
       enabled: false
 
 app:

@@ -1,16 +1,17 @@
 # HireConnect
 
-HireConnect is a microservices-based job portal backend built with Spring Boot and Spring Cloud. The current implementation includes service discovery, centralized routing, authentication, profile management, and job management for candidates and recruiters.
+HireConnect is a microservices-based job portal backend built with Spring Boot and Spring Cloud. The current implementation includes service discovery, centralized routing, authentication, profile management, job management, and application lifecycle management for candidates and recruiters.
 
 ## Overview
 
-The project is currently implemented across these five services:
+The project is currently implemented across these six services:
 
 - `discovery-server`
 - `api-gateway`
 - `auth-service`
 - `profile-service`
 - `job-service`
+- `application-service`
 
 Supporting infrastructure used by the current stack:
 
@@ -27,6 +28,7 @@ Supporting infrastructure used by the current stack:
 - `auth-service`: user registration, login, JWT token issuance, refresh token flow, token validation, and GitHub OAuth login.
 - `profile-service`: candidate and recruiter profile management with secured CRUD APIs, resume upload support, and Swagger documentation.
 - `job-service`: recruiter-owned job posting CRUD, public job retrieval, search/filter APIs, Swagger documentation, and Elasticsearch-backed search indexing support.
+- `application-service`: candidate application submission, duplicate prevention, ownership-aware reads, recruiter/admin status transitions, and withdrawal APIs.
 
 ## Architecture / Service Flow
 
@@ -42,6 +44,8 @@ Client / Frontend
        |
        +--> job-service :8083
        |
+       +--> application-service :8084
+       |
        v
 discovery-server :8761
 
@@ -55,12 +59,13 @@ Shared Infrastructure
 Current interaction flow:
 
 1. `discovery-server` starts first and acts as the Eureka registry.
-2. `auth-service`, `profile-service`, `job-service`, and `api-gateway` register with Eureka.
+2. `auth-service`, `profile-service`, `job-service`, `application-service`, and `api-gateway` register with Eureka.
 3. `api-gateway` routes client traffic to internal services using service discovery.
 4. `auth-service` handles identity, login, refresh tokens, and OAuth callbacks.
 5. `profile-service` exposes secured candidate and recruiter profile APIs.
 6. `job-service` exposes recruiter-owned job creation, update, deletion, and public search/filter APIs.
-7. JWT-based authentication is used across secured APIs so services can work behind the gateway cleanly.
+7. `application-service` manages `/applications/**` APIs for submission, self-service access, recruiter review, status updates, and withdrawal.
+8. JWT-based authentication is used across secured APIs so services can work behind the gateway cleanly.
 
 ## Tech Stack
 
@@ -87,6 +92,7 @@ HireConnect/
 |-- auth-service/
 |-- profile-service/
 |-- job-service/
+|-- application-service/
 |-- docker-compose.yml
 |-- .env.example
 `-- README.md
@@ -101,6 +107,7 @@ HireConnect/
 - GitHub OAuth login support in `auth-service`
 - Candidate and recruiter profile management
 - Job posting CRUD and recruiter ownership enforcement
+- Application submission, lifecycle tracking, withdrawal, and duplicate application prevention
 - Job search and filtering by title, category, location, salary range, and experience level
 - Secured profile CRUD APIs
 - Dockerized multi-service startup with Docker Compose
@@ -120,6 +127,9 @@ Local URLs for the current implementation:
 - Job service Swagger UI: `http://localhost:8083/swagger-ui.html`
 - Job service OpenAPI docs: `http://localhost:8083/v3/api-docs`
 - Job service Actuator health: `http://localhost:8083/actuator/health`
+- Application service Swagger UI: `http://localhost:8084/swagger-ui.html`
+- Application service OpenAPI docs: `http://localhost:8084/v3/api-docs`
+- Application service Actuator health: `http://localhost:8084/actuator/health`
 
 Gateway routes currently available:
 
@@ -128,6 +138,7 @@ Gateway routes currently available:
 - `/login/**`
 - `/profiles/**`
 - `/jobs/**`
+- `/applications/**`
 
 ## How to Run the Project
 
@@ -144,6 +155,12 @@ Local prerequisites for `job-service`:
 - PostgreSQL on `localhost:5432`
 - RabbitMQ on `localhost:5672`
 - Elasticsearch on `localhost:9200`
+- `discovery-server` running on `localhost:8761`
+
+Local prerequisites for `application-service`:
+
+- PostgreSQL on `localhost:5432`
+- `job-service` running on `localhost:8083`
 - `discovery-server` running on `localhost:8761`
 
 Run the services in this order, each in its own terminal:
@@ -170,11 +187,17 @@ cd job-service
 ```
 
 ```powershell
+cd application-service
+.\mvnw.cmd clean install
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local
+```
+
+```powershell
 cd api-gateway
 .\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-If you are working on `job-service` only, the minimum local stack is `postgres`, `rabbitmq`, `elasticsearch`, `discovery-server`, and `job-service`.
+If you are working on `application-service` only, the minimum local stack is `postgres`, `discovery-server`, `job-service`, and `application-service`.
 
 ### Docker Setup
 
@@ -187,13 +210,13 @@ cp .env.example .env
 Start the current stack:
 
 ```powershell
-docker compose up -d --build postgres redis rabbitmq elasticsearch discovery-server auth-service profile-service job-service api-gateway
+docker compose up -d --build postgres redis rabbitmq elasticsearch discovery-server auth-service profile-service job-service application-service api-gateway
 ```
 
 View logs if needed:
 
 ```powershell
-docker compose logs -f discovery-server auth-service profile-service job-service api-gateway
+docker compose logs -f discovery-server auth-service profile-service job-service application-service api-gateway
 ```
 
 Stop the stack:
@@ -220,14 +243,14 @@ The following services are currently implemented and usable:
 - `auth-service`
 - `profile-service`
 - `job-service`
+- `application-service`
 
-This means the project already supports service discovery, centralized routing, authentication, profile management, and job management as the current working backend foundation.
+This means the project already supports service discovery, centralized routing, authentication, profile management, job management, and application lifecycle management as the current working backend foundation.
 
 ## Planned / Upcoming Services
 
 The following services are planned for future implementation and should not be considered completed yet:
 
-- `application-service`
 - `interview-service`
 - `notification-service`
 - `subscription-service`
@@ -235,7 +258,7 @@ The following services are planned for future implementation and should not be c
 
 ## Notes for Demo / GitHub
 
-- This repository reflects the current backend progress honestly across the currently implemented services, including `job-service`.
+- This repository reflects the current backend progress honestly across the currently implemented services, including `application-service`.
 - The current setup is suitable for demo, placement discussion, and incremental microservices expansion.
 - For Docker-based runs, prefer the root `.env` workflow.
 

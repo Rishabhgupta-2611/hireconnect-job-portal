@@ -148,6 +148,17 @@ class JobResourceIntegrationTest {
                 .andExpect(jsonPath("$[0].status").value("OPEN"));
     }
 
+    @Test
+    void actuatorHealthEndpointsArePublic() throws Exception {
+        mockMvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+
+        mockMvc.perform(get("/actuator/health/readiness"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+    }
+
     private Map<String, Object> validJobRequest() {
         return Map.of(
                 "title", "Senior Java Developer",
