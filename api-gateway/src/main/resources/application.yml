@@ -14,14 +14,14 @@ spring:
               uri: lb://auth-service
               predicates:
                 - Path=/auth/**,/oauth2/**,/login/**
-            - id: notification-service
-              uri: lb://notification-service
-              predicates:
-                - Path=/notifications/**
             - id: profile-service
               uri: lb://profile-service
               predicates:
                 - Path=/profiles/**
+            - id: job-service
+              uri: lb://job-service
+              predicates:
+                - Path=/jobs/**
 
 eureka:
   client:

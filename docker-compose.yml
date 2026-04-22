@@ -46,6 +46,17 @@ services:
       timeout: 5s
       retries: 5
 
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    container_name: hireconnect-elasticsearch
+    restart: always
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+
   discovery-server:
     build: ./discovery-server
     container_name: discovery-server
@@ -108,8 +119,6 @@ services:
     restart: always
     environment:
       SPRING_PROFILES_ACTIVE: docker
-      SERVER_PORT: 8082
-      SPRING_APPLICATION_NAME: profile-service
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
@@ -124,7 +133,6 @@ services:
       JWT_EXPIRATION: ${JWT_EXPIRATION}
       APP_STORAGE_UPLOAD_DIR: /app/uploads
       APP_SEED_ENABLED: ${APP_SEED_ENABLED}
-      TZ: Asia/Kolkata
     ports:
       - "8082:8082"
     volumes:
@@ -140,6 +148,41 @@ services:
         condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8082/actuator/health/readiness >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  job-service:
+    build:
+      context: ./job-service
+    container_name: job-service
+    restart: always
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_RABBITMQ_USERNAME: ${SPRING_RABBITMQ_USERNAME}
+      SPRING_RABBITMQ_PASSWORD: ${SPRING_RABBITMQ_PASSWORD}
+      SPRING_ELASTICSEARCH_URIS: http://elasticsearch:9200
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}
+      JWT_SECRET: ${JWT_SECRET}
+      APP_SEED_ENABLED: ${APP_JOB_SEED_ENABLED:-false}
+      APP_SEARCH_REINDEX_ON_STARTUP: ${APP_SEARCH_REINDEX_ON_STARTUP:-false}
+    ports:
+      - "8083:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_started
+      discovery-server:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8083/actuator/health/readiness >/dev/null || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 10

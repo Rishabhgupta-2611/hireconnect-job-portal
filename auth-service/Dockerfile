@@ -10,11 +10,11 @@ COPY src ./src
 RUN mvn clean package -DskipTests
 
 # -------- Stage 2: Run --------
-FROM eclipse-temurin:21-jdk-jammy
+FROM eclipse-temurin:21-jre-jammy
 
 WORKDIR /app
 
-COPY --from=build /app/target/auth-service-0.0.1-SNAPSHOT.jar app.jar
+COPY --from=build /app/target/auth-service-*.jar app.jar
 
 EXPOSE 8081
 

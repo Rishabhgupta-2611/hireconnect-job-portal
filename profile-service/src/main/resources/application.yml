@@ -6,6 +6,7 @@ spring:
     name: ${SPRING_APPLICATION_NAME:profile-service}
   datasource:
     driver-class-name: org.postgresql.Driver
+
   jpa:
     open-in-view: false
     hibernate:
@@ -16,37 +17,27 @@ spring:
         format_sql: ${SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL:false}
         jdbc:
           time_zone: Asia/Kolkata
-  data:
-    redis:
-      host: ${SPRING_REDIS_HOST:localhost}
-      port: ${SPRING_REDIS_PORT:6379}
-      password: ${SPRING_REDIS_PASSWORD:}
-      timeout: ${SPRING_REDIS_TIMEOUT:5s}
-  rabbitmq:
-    host: ${SPRING_RABBITMQ_HOST:localhost}
-    port: ${SPRING_RABBITMQ_PORT:5672}
-    username: ${SPRING_RABBITMQ_USERNAME:admin}
-    password: ${SPRING_RABBITMQ_PASSWORD:}
-  amqp:
-    deserialization:
-      trust:
-        all: true
+
   jackson:
     time-zone: Asia/Kolkata
+
   cloud:
     compatibility-verifier:
       enabled: false
+
   servlet:
     multipart:
       max-file-size: ${SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE:10MB}
       max-request-size: ${SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE:10MB}
 
+  rabbitmq:
+    listener:
+      simple:
+        default-requeue-rejected: false
+
 jwt:
   secret: ${JWT_SECRET}
   expiration: ${JWT_EXPIRATION:3600000}
-
-job-service:
-  url: ${JOB_SERVICE_URL:http://job-service:8083}
 
 eureka:
   client:
@@ -70,28 +61,12 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,prometheus
+        include: health,info
   endpoint:
     health:
-      show-details: always
+      show-details: when-authorized
       probes:
         enabled: true
-  health:
-    db:
-      enabled: true
-    redis:
-      enabled: true
-    rabbit:
-      enabled: true
-    livenessstate:
-      enabled: true
-    readinessstate:
-      enabled: true
-
-logging:
-  level:
-    org.springframework.security: DEBUG
-    com.hireconnect.profile: DEBUG
 
 app:
   storage:
