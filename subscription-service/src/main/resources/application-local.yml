@@ -1,0 +1,22 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/hireconnect_db
+    username: postgres
+    password: jai@2611
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+jwt:
+  secret: u7K9vX2qP8sL3mN5zR1bW4hT6yQ0cD9fJkL8pA2sE5gH7uV3nM1xC6zB4wY9tF0r
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    hostname: localhost

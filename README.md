@@ -1,10 +1,10 @@
 # HireConnect
 
-HireConnect is a microservices-based job portal backend built with Spring Boot and Spring Cloud. The current implementation includes service discovery, centralized routing, authentication, profile management, job management, application lifecycle management, interview scheduling, and notification history for candidates and recruiters.
+HireConnect is a microservices-based job portal backend built with Spring Boot and Spring Cloud. The current implementation includes service discovery, centralized routing, authentication, profile management, job management, application lifecycle management, interview scheduling, notification history, and recruiter subscription management for candidates and recruiters.
 
 ## Overview
 
-The project is currently implemented across these eight services:
+The project is currently implemented across these nine services:
 
 - `discovery-server`
 - `api-gateway`
@@ -14,6 +14,7 @@ The project is currently implemented across these eight services:
 - `application-service`
 - `interview-service`
 - `notification-service`
+- `subscription-service`
 
 Supporting infrastructure used by the current stack:
 
@@ -33,6 +34,7 @@ Supporting infrastructure used by the current stack:
 - `application-service`: candidate application submission, duplicate prevention, ownership-aware reads, recruiter/admin status transitions, and withdrawal APIs.
 - `interview-service`: recruiter-owned interview scheduling, candidate confirmation, ownership-aware interview access, rescheduling, lifecycle status updates, and feedback APIs.
 - `notification-service`: user-facing notification history, ownership-safe reads, optional email delivery endpoint, and RabbitMQ consumers for application/interview alerts.
+- `subscription-service`: recruiter subscription lifecycle management with tier selection, renew/cancel/change-plan operations, invoice history, JWT ownership checks, and Swagger documentation.
 
 ## Architecture / Service Flow
 
@@ -54,6 +56,8 @@ Client / Frontend
        |
        +--> notification-service :8086
        |
+       +--> subscription-service :8087
+       |
        v
 discovery-server :8761
 
@@ -67,7 +71,7 @@ Shared Infrastructure
 Current interaction flow:
 
 1. `discovery-server` starts first and acts as the Eureka registry.
-2. `auth-service`, `profile-service`, `job-service`, `application-service`, `interview-service`, `notification-service`, and `api-gateway` register with Eureka.
+2. `auth-service`, `profile-service`, `job-service`, `application-service`, `interview-service`, `notification-service`, `subscription-service`, and `api-gateway` register with Eureka.
 3. `api-gateway` routes client traffic to internal services using service discovery.
 4. `auth-service` handles identity, login, refresh tokens, and OAuth callbacks.
 5. `profile-service` exposes secured candidate and recruiter profile APIs.
@@ -75,7 +79,8 @@ Current interaction flow:
 7. `application-service` manages `/applications/**` APIs for submission, self-service access, recruiter review, status updates, and withdrawal.
 8. `interview-service` manages `/interviews/**` APIs for scheduling, ownership-safe retrieval, confirmation, rescheduling, status transitions, and feedback.
 9. `notification-service` manages `/notifications/**` APIs for notification history, read-state tracking, admin-created alerts, and event-driven alert ingestion.
-10. JWT-based authentication is used across secured APIs so services can work behind the gateway cleanly.
+10. `subscription-service` manages `/subscriptions/**` and `/invoices/**` APIs for recruiter plan selection, upgrade/downgrade, renew/cancel actions, and invoice history.
+11. JWT-based authentication is used across secured APIs so services can work behind the gateway cleanly.
 
 ## Tech Stack
 
@@ -105,6 +110,7 @@ HireConnect/
 |-- application-service/
 |-- interview-service/
 |-- notification-service/
+|-- subscription-service/
 |-- docker-compose.yml
 |-- .env.example
 `-- README.md
@@ -122,6 +128,7 @@ HireConnect/
 - Application submission, lifecycle tracking, withdrawal, and duplicate application prevention
 - Interview scheduling, ownership-safe retrieval, confirmation, rescheduling, recruiter feedback, and lifecycle tracking
 - Notification history with read-state tracking, admin-created alerts, retryable delivery state, and event-driven interview/application alert consumption
+- Recruiter subscription lifecycle management with Free, Professional, and Enterprise plans plus invoice history
 - Job search and filtering by title, category, location, salary range, and experience level
 - Secured profile CRUD APIs
 - Dockerized multi-service startup with Docker Compose
@@ -150,6 +157,9 @@ Local URLs for the current implementation:
 - Notification service Swagger UI: `http://localhost:8086/swagger-ui.html`
 - Notification service OpenAPI docs: `http://localhost:8086/v3/api-docs`
 - Notification service Actuator health: `http://localhost:8086/actuator/health`
+- Subscription service Swagger UI: `http://localhost:8087/swagger-ui.html`
+- Subscription service OpenAPI docs: `http://localhost:8087/v3/api-docs`
+- Subscription service Actuator health: `http://localhost:8087/actuator/health`
 
 Gateway routes currently available:
 
@@ -161,6 +171,8 @@ Gateway routes currently available:
 - `/applications/**`
 - `/interviews/**`
 - `/notifications/**`
+- `/subscriptions/**`
+- `/invoices/**`
 
 ## How to Run the Project
 
@@ -196,6 +208,11 @@ Local prerequisites for `notification-service`:
 
 - PostgreSQL on `localhost:5432`
 - RabbitMQ on `localhost:5672`
+- `discovery-server` running on `localhost:8761`
+
+Local prerequisites for `subscription-service`:
+
+- PostgreSQL on `localhost:5432`
 - `discovery-server` running on `localhost:8761`
 
 Run the services in this order, each in its own terminal:
@@ -240,6 +257,12 @@ cd notification-service
 ```
 
 ```powershell
+cd subscription-service
+.\mvnw.cmd clean install
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local
+```
+
+```powershell
 cd api-gateway
 .\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local
 ```
@@ -257,13 +280,13 @@ cp .env.example .env
 Start the current stack:
 
 ```powershell
-docker compose up -d --build postgres redis rabbitmq elasticsearch discovery-server auth-service profile-service job-service application-service interview-service notification-service api-gateway
+docker compose up -d --build postgres redis rabbitmq elasticsearch discovery-server auth-service profile-service job-service application-service interview-service notification-service subscription-service api-gateway
 ```
 
 View logs if needed:
 
 ```powershell
-docker compose logs -f discovery-server auth-service profile-service job-service application-service interview-service notification-service api-gateway
+docker compose logs -f discovery-server auth-service profile-service job-service application-service interview-service notification-service subscription-service api-gateway
 ```
 
 Stop the stack:
@@ -293,19 +316,19 @@ The following services are currently implemented and usable:
 - `application-service`
 - `interview-service`
 - `notification-service`
+- `subscription-service`
 
-This means the project already supports service discovery, centralized routing, authentication, profile management, job management, application lifecycle management, interview scheduling, and notification history as the current working backend foundation.
+This means the project already supports service discovery, centralized routing, authentication, profile management, job management, application lifecycle management, interview scheduling, notification history, and recruiter subscription management as the current working backend foundation.
 
 ## Planned / Upcoming Services
 
 The following services are planned for future implementation and should not be considered completed yet:
 
-- `subscription-service`
 - `analytics-service`
 
 ## Notes for Demo / GitHub
 
-- This repository reflects the current backend progress honestly across the currently implemented services, including `interview-service`.
+- This repository reflects the current backend progress honestly across the currently implemented services, including `subscription-service`.
 - The current setup is suitable for demo, placement discussion, and incremental microservices expansion.
 - For Docker-based runs, prefer the root `.env` workflow.
 
