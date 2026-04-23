@@ -1,0 +1,9 @@
+.env
+.env.*
+target/
+.git/
+.idea/
+.vscode/
+*.log
+HELP.md
+src/main/resources/application-local.yml

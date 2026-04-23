@@ -1,10 +1,10 @@
 # HireConnect
 
-HireConnect is a microservices-based job portal backend built with Spring Boot and Spring Cloud. The current implementation includes service discovery, centralized routing, authentication, profile management, job management, application lifecycle management, and interview scheduling for candidates and recruiters.
+HireConnect is a microservices-based job portal backend built with Spring Boot and Spring Cloud. The current implementation includes service discovery, centralized routing, authentication, profile management, job management, application lifecycle management, interview scheduling, and notification history for candidates and recruiters.
 
 ## Overview
 
-The project is currently implemented across these seven services:
+The project is currently implemented across these eight services:
 
 - `discovery-server`
 - `api-gateway`
@@ -13,6 +13,7 @@ The project is currently implemented across these seven services:
 - `job-service`
 - `application-service`
 - `interview-service`
+- `notification-service`
 
 Supporting infrastructure used by the current stack:
 
@@ -31,6 +32,7 @@ Supporting infrastructure used by the current stack:
 - `job-service`: recruiter-owned job posting CRUD, public job retrieval, search/filter APIs, Swagger documentation, and Elasticsearch-backed search indexing support.
 - `application-service`: candidate application submission, duplicate prevention, ownership-aware reads, recruiter/admin status transitions, and withdrawal APIs.
 - `interview-service`: recruiter-owned interview scheduling, candidate confirmation, ownership-aware interview access, rescheduling, lifecycle status updates, and feedback APIs.
+- `notification-service`: user-facing notification history, ownership-safe reads, optional email delivery endpoint, and RabbitMQ consumers for application/interview alerts.
 
 ## Architecture / Service Flow
 
@@ -50,6 +52,8 @@ Client / Frontend
        |
        +--> interview-service :8085
        |
+       +--> notification-service :8086
+       |
        v
 discovery-server :8761
 
@@ -63,14 +67,15 @@ Shared Infrastructure
 Current interaction flow:
 
 1. `discovery-server` starts first and acts as the Eureka registry.
-2. `auth-service`, `profile-service`, `job-service`, `application-service`, `interview-service`, and `api-gateway` register with Eureka.
+2. `auth-service`, `profile-service`, `job-service`, `application-service`, `interview-service`, `notification-service`, and `api-gateway` register with Eureka.
 3. `api-gateway` routes client traffic to internal services using service discovery.
 4. `auth-service` handles identity, login, refresh tokens, and OAuth callbacks.
 5. `profile-service` exposes secured candidate and recruiter profile APIs.
 6. `job-service` exposes recruiter-owned job creation, update, deletion, and public search/filter APIs.
 7. `application-service` manages `/applications/**` APIs for submission, self-service access, recruiter review, status updates, and withdrawal.
 8. `interview-service` manages `/interviews/**` APIs for scheduling, ownership-safe retrieval, confirmation, rescheduling, status transitions, and feedback.
-9. JWT-based authentication is used across secured APIs so services can work behind the gateway cleanly.
+9. `notification-service` manages `/notifications/**` APIs for notification history, read-state tracking, admin-created alerts, and event-driven alert ingestion.
+10. JWT-based authentication is used across secured APIs so services can work behind the gateway cleanly.
 
 ## Tech Stack
 
@@ -99,6 +104,7 @@ HireConnect/
 |-- job-service/
 |-- application-service/
 |-- interview-service/
+|-- notification-service/
 |-- docker-compose.yml
 |-- .env.example
 `-- README.md
@@ -115,6 +121,7 @@ HireConnect/
 - Job posting CRUD and recruiter ownership enforcement
 - Application submission, lifecycle tracking, withdrawal, and duplicate application prevention
 - Interview scheduling, ownership-safe retrieval, confirmation, rescheduling, recruiter feedback, and lifecycle tracking
+- Notification history with read-state tracking, admin-created alerts, retryable delivery state, and event-driven interview/application alert consumption
 - Job search and filtering by title, category, location, salary range, and experience level
 - Secured profile CRUD APIs
 - Dockerized multi-service startup with Docker Compose
@@ -140,6 +147,9 @@ Local URLs for the current implementation:
 - Interview service Swagger UI: `http://localhost:8085/swagger-ui.html`
 - Interview service OpenAPI docs: `http://localhost:8085/v3/api-docs`
 - Interview service Actuator health: `http://localhost:8085/actuator/health`
+- Notification service Swagger UI: `http://localhost:8086/swagger-ui.html`
+- Notification service OpenAPI docs: `http://localhost:8086/v3/api-docs`
+- Notification service Actuator health: `http://localhost:8086/actuator/health`
 
 Gateway routes currently available:
 
@@ -150,6 +160,7 @@ Gateway routes currently available:
 - `/jobs/**`
 - `/applications/**`
 - `/interviews/**`
+- `/notifications/**`
 
 ## How to Run the Project
 
@@ -179,6 +190,12 @@ Local prerequisites for `interview-service`:
 - PostgreSQL on `localhost:5432`
 - RabbitMQ on `localhost:5672`
 - `application-service` running on `localhost:8084`
+- `discovery-server` running on `localhost:8761`
+
+Local prerequisites for `notification-service`:
+
+- PostgreSQL on `localhost:5432`
+- RabbitMQ on `localhost:5672`
 - `discovery-server` running on `localhost:8761`
 
 Run the services in this order, each in its own terminal:
@@ -217,11 +234,17 @@ cd interview-service
 ```
 
 ```powershell
+cd notification-service
+.\mvnw.cmd clean install
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local
+```
+
+```powershell
 cd api-gateway
 .\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-If you are working on `interview-service` only, the minimum local stack is `postgres`, `rabbitmq`, `discovery-server`, `job-service`, `application-service`, and `interview-service`.
+If you are working on `notification-service` only, the minimum local stack is `postgres`, `rabbitmq`, `discovery-server`, and `notification-service`.
 
 ### Docker Setup
 
@@ -234,13 +257,13 @@ cp .env.example .env
 Start the current stack:
 
 ```powershell
-docker compose up -d --build postgres redis rabbitmq elasticsearch discovery-server auth-service profile-service job-service application-service interview-service api-gateway
+docker compose up -d --build postgres redis rabbitmq elasticsearch discovery-server auth-service profile-service job-service application-service interview-service notification-service api-gateway
 ```
 
 View logs if needed:
 
 ```powershell
-docker compose logs -f discovery-server auth-service profile-service job-service application-service interview-service api-gateway
+docker compose logs -f discovery-server auth-service profile-service job-service application-service interview-service notification-service api-gateway
 ```
 
 Stop the stack:
@@ -269,14 +292,14 @@ The following services are currently implemented and usable:
 - `job-service`
 - `application-service`
 - `interview-service`
+- `notification-service`
 
-This means the project already supports service discovery, centralized routing, authentication, profile management, job management, and application lifecycle management as the current working backend foundation.
+This means the project already supports service discovery, centralized routing, authentication, profile management, job management, application lifecycle management, interview scheduling, and notification history as the current working backend foundation.
 
 ## Planned / Upcoming Services
 
 The following services are planned for future implementation and should not be considered completed yet:
 
-- `notification-service`
 - `subscription-service`
 - `analytics-service`
 

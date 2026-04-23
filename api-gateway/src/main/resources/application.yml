@@ -30,6 +30,10 @@ spring:
               uri: lb://interview-service
               predicates:
                 - Path=/interviews/**
+            - id: notification-service
+              uri: lb://notification-service
+              predicates:
+                - Path=/notifications/**
 
 eureka:
   client:
