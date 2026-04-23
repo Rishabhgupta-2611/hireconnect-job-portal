@@ -280,13 +280,13 @@ cp .env.example .env
 Start the current stack:
 
 ```powershell
-docker compose up -d --build postgres redis rabbitmq elasticsearch discovery-server auth-service profile-service job-service application-service interview-service notification-service subscription-service api-gateway
+docker compose up -d --build postgres redis rabbitmq elasticsearch discovery-server auth-service profile-service job-service application-service analytics-service interview-service notification-service subscription-service api-gateway
 ```
 
 View logs if needed:
 
 ```powershell
-docker compose logs -f discovery-server auth-service profile-service job-service application-service interview-service notification-service subscription-service api-gateway
+docker compose logs -f discovery-server auth-service profile-service job-service application-service analytics-service interview-service notification-service subscription-service api-gateway
 ```
 
 Stop the stack:
@@ -314,17 +314,18 @@ The following services are currently implemented and usable:
 - `profile-service`
 - `job-service`
 - `application-service`
+- `analytics-service`
 - `interview-service`
 - `notification-service`
 - `subscription-service`
 
-This means the project already supports service discovery, centralized routing, authentication, profile management, job management, application lifecycle management, interview scheduling, notification history, and recruiter subscription management as the current working backend foundation.
+This means the project already supports service discovery, centralized routing, authentication, profile management, job management, application lifecycle management, recruiter and platform analytics, interview scheduling, notification history, and recruiter subscription management as the current working backend foundation.
 
 ## Planned / Upcoming Services
 
 The following services are planned for future implementation and should not be considered completed yet:
 
-- `analytics-service`
+- None at the moment in the current backend scope
 
 ## Notes for Demo / GitHub
 

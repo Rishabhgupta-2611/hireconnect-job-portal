@@ -1,0 +1,10 @@
+package com.hireconnect.analytics.config;
+
+import java.util.UUID;
+
+public record AuthenticatedUser(
+        UUID userId,
+        String email,
+        String role
+) {
+}

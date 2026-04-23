@@ -217,6 +217,31 @@ services:
       retries: 10
       start_period: 40s
 
+  analytics-service:
+    build:
+      context: ./analytics-service
+    container_name: analytics-service
+    restart: always
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "8088:8088"
+    depends_on:
+      discovery-server:
+        condition: service_started
+      job-service:
+        condition: service_healthy
+      application-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8088/actuator/health/readiness >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
   interview-service:
     build:
       context: ./interview-service
