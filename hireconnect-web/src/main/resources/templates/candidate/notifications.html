@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/fragments :: head(${pageTitle})}"></head>
+<body>
+<div class="dashboard-shell">
+    <div class="dashboard-layout">
+        <aside th:replace="~{common/fragments :: candidateNav('notifications')}"></aside>
+
+        <main class="dashboard-main">
+            <div class="page-title">
+                <div>
+                    <h1>Notifications</h1>
+                    <p>Unread notifications: <strong th:text="${notificationCount}">0</strong></p>
+                </div>
+            </div>
+
+            <section class="card">
+                <div class="empty-state" th:if="${#lists.isEmpty(notifications)}">No notifications are available right now.</div>
+                <div class="list" th:if="${!#lists.isEmpty(notifications)}">
+                    <article class="list-item" th:each="notification : ${notifications}">
+                        <div class="inline-actions">
+                            <span class="badge" th:text="${notification.type} ?: 'UPDATE'">UPDATE</span>
+                            <span class="badge" th:text="${notification.status} ?: 'SENT'">SENT</span>
+                        </div>
+                        <h3 th:text="${notification.title} ?: 'Notification'}">Notification</h3>
+                        <p class="muted" th:text="${notification.message} ?: 'No message available.'">Message</p>
+                        <p class="muted">
+                            <span th:text="${notification.createdAt != null ? #temporals.format(notification.createdAt, 'dd MMM yyyy, hh:mm a') : 'Not available'}">Date</span>
+                        </p>
+                        <form th:if="${notification.readAt == null}"
+                              th:action="@{/candidate/notifications/{notificationId}/read(notificationId=${notification.notificationId})}"
+                              method="post">
+                            <button type="submit" class="button-secondary">Mark as Read</button>
+                        </form>
+                    </article>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+</body>
+</html>

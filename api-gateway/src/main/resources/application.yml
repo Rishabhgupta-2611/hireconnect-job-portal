@@ -13,35 +13,35 @@ spring:
             - id: auth-service
               uri: lb://auth-service
               predicates:
-                - Path=/auth/**,/oauth2/**,/login/**
+                - Path=/api/v1/auth/**,/oauth2/**,/login/**
             - id: profile-service
               uri: lb://profile-service
               predicates:
-                - Path=/profiles/**
+                - Path=/api/v1/profiles/**
             - id: job-service
               uri: lb://job-service
               predicates:
-                - Path=/jobs/**
+                - Path=/api/v1/jobs/**
             - id: application-service
               uri: lb://application-service
               predicates:
-                - Path=/applications/**
+                - Path=/api/v1/applications/**
             - id: analytics-service
               uri: lb://analytics-service
               predicates:
-                - Path=/analytics/**
+                - Path=/api/v1/analytics/**
             - id: interview-service
               uri: lb://interview-service
               predicates:
-                - Path=/interviews/**
+                - Path=/api/v1/interviews/**
             - id: notification-service
               uri: lb://notification-service
               predicates:
-                - Path=/notifications/**
+                - Path=/api/v1/notifications/**
             - id: subscription-service
               uri: lb://subscription-service
               predicates:
-                - Path=/subscriptions/**,/invoices/**
+                - Path=/api/v1/subscriptions/**,/api/v1/invoices/**
 
 eureka:
   client:

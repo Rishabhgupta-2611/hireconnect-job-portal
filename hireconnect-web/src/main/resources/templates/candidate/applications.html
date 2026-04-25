@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/fragments :: head(${pageTitle})}"></head>
+<body>
+<div class="dashboard-shell">
+    <div class="dashboard-layout">
+        <aside th:replace="~{common/fragments :: candidateNav('applications')}"></aside>
+
+        <main class="dashboard-main">
+            <div class="page-title">
+                <div>
+                    <h1>My Applications</h1>
+                    <p>Track every job application and the latest recruiter status.</p>
+                </div>
+            </div>
+
+            <div th:if="${param.applied}" class="alert success">Your application was submitted successfully.</div>
+
+            <section class="table-card">
+                <div class="empty-state" th:if="${#lists.isEmpty(applications)}">You have not applied to any jobs yet.</div>
+                <table th:if="${!#lists.isEmpty(applications)}">
+                    <thead>
+                    <tr>
+                        <th>Job</th>
+                        <th>Company</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        <th>Applied At</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="application : ${applications}">
+                        <td th:text="${application.jobTitle} ?: 'Job unavailable'">Job</td>
+                        <td th:text="${application.companyName} ?: 'Company unavailable'">Company</td>
+                        <td th:text="${application.location} ?: 'Location unavailable'">Location</td>
+                        <td><span class="badge" th:text="${application.status}">APPLIED</span></td>
+                        <td th:text="${application.appliedAt != null ? #temporals.format(application.appliedAt, 'dd MMM yyyy, hh:mm a') : 'Not available'}">Date</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+</div>
+</body>
+</html>

@@ -53,6 +53,11 @@ public class RefreshTokenService {
         return refreshToken;
     }
 
+    @Transactional
+    public void deleteByUserId(UUID userId) {
+        refreshTokenRepository.deleteByUserId(userId);
+    }
+
     private String generateSecureToken() {
         byte[] randomBytes = new byte[64];
         SECURE_RANDOM.nextBytes(randomBytes);

@@ -6,14 +6,16 @@ import com.hireconnect.auth.dto.RefreshTokenRequest;
 import com.hireconnect.auth.dto.SignupRequest;
 import com.hireconnect.auth.exception.InvalidCredentialsException;
 import com.hireconnect.auth.service.AuthService;
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
-@RequestMapping("/auth")
+@RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
 public class AuthResource {
 
@@ -31,8 +33,8 @@ public class AuthResource {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<String> logout(@RequestHeader("Authorization") String authorizationHeader) {
-        String token = extractBearerToken(authorizationHeader);
+    public ResponseEntity<String> logout(HttpServletRequest request) {
+        String token = extractBearerToken(request);
         service.logout(token);
 
         return ResponseEntity.ok("Logged out successfully");
@@ -44,8 +46,9 @@ public class AuthResource {
     }
 
     @GetMapping("/validate")
-    public ResponseEntity<?> validateToken(@RequestHeader(value = "Authorization", required = false) String authorizationHeader) {
-        String token = resolveBearerToken(authorizationHeader);
+    @Hidden
+    public ResponseEntity<?> validateToken(HttpServletRequest request) {
+        String token = resolveBearerToken(request);
         if (token == null) {
             return ResponseEntity.status(401).body(false);
         }
@@ -65,28 +68,28 @@ public class AuthResource {
     }
 
     @GetMapping("/extract/email")
-    public ResponseEntity<String> extractEmail(@RequestHeader("Authorization") String authorizationHeader) {
-        String token = extractBearerToken(authorizationHeader);
-
+    @Hidden
+    public ResponseEntity<String> extractEmail(HttpServletRequest request) {
+        String token = extractBearerToken(request);
         return ResponseEntity.ok(service.extractEmail(token));
     }
 
     @GetMapping("/extract/role")
-    public ResponseEntity<String> extractRole(@RequestHeader("Authorization") String authorizationHeader) {
-        String token = extractBearerToken(authorizationHeader);
-
+    @Hidden
+    public ResponseEntity<String> extractRole(HttpServletRequest request) {
+        String token = extractBearerToken(request);
         return ResponseEntity.ok(service.extractRole(token));
     }
 
     @GetMapping("/extract/userId")
-    public ResponseEntity<String> extractUserId(@RequestHeader("Authorization") String authorizationHeader) {
-        String token = extractBearerToken(authorizationHeader);
-
+    @Hidden
+    public ResponseEntity<String> extractUserId(HttpServletRequest request) {
+        String token = extractBearerToken(request);
         return ResponseEntity.ok(service.extractUserId(token));
     }
 
-    private String extractBearerToken(String authorizationHeader) {
-        String token = resolveBearerToken(authorizationHeader);
+    private String extractBearerToken(HttpServletRequest request) {
+        String token = resolveBearerToken(request);
         if (token == null) {
             throw new InvalidCredentialsException("Missing or invalid bearer token");
         }
@@ -94,12 +97,21 @@ public class AuthResource {
         return token;
     }
 
-    private String resolveBearerToken(String authorizationHeader) {
-        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
-            return null;
+    private String resolveBearerToken(HttpServletRequest request) {
+        String authorizationHeader = request.getHeader("Authorization");
+        if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
+            String token = authorizationHeader.substring(7).trim();
+            if (!token.isEmpty()) return token;
         }
-
-        String token = authorizationHeader.substring(7).trim();
-        return token.isEmpty() ? null : token;
+        
+        if (request.getCookies() != null) {
+            for (jakarta.servlet.http.Cookie cookie : request.getCookies()) {
+                if ("access_token".equals(cookie.getName())) {
+                    return cookie.getValue();
+                }
+            }
+        }
+        
+        return null;
     }
 }

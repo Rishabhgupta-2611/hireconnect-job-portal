@@ -7,6 +7,7 @@ import com.hireconnect.subscription.dto.SubscriptionPlanResponse;
 import com.hireconnect.subscription.dto.SubscriptionRequest;
 import com.hireconnect.subscription.dto.SubscriptionResponse;
 import com.hireconnect.subscription.service.SubscriptionService;
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -28,7 +29,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/subscriptions")
+@RequestMapping("/api/v1/subscriptions")
 @RequiredArgsConstructor
 @Validated
 public class SubscriptionResource {
@@ -149,12 +150,14 @@ public class SubscriptionResource {
 
     @GetMapping("/invoices")
     @PreAuthorize("hasRole('ADMIN')")
+    @Hidden
     public ResponseEntity<List<InvoiceResponse>> getAllInvoices() {
         return ResponseEntity.ok(subscriptionService.getAllInvoices());
     }
 
     @GetMapping("/invoices/me")
     @PreAuthorize("hasRole('RECRUITER')")
+    @Hidden
     public ResponseEntity<List<InvoiceResponse>> getMyInvoices(Authentication authentication) {
         return ResponseEntity.ok(
                 subscriptionService.getOwnInvoices(currentUser(authentication))
@@ -163,6 +166,7 @@ public class SubscriptionResource {
 
     @GetMapping("/invoices/{invoiceId}")
     @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    @Hidden
     public ResponseEntity<InvoiceResponse> getInvoiceById(
             Authentication authentication,
             @PathVariable Integer invoiceId
@@ -174,6 +178,7 @@ public class SubscriptionResource {
 
     @GetMapping("/invoices/recruiter/{recruiterId}")
     @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    @Hidden
     public ResponseEntity<List<InvoiceResponse>> getInvoicesByRecruiter(
             Authentication authentication,
             @PathVariable UUID recruiterId

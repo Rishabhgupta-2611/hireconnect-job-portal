@@ -9,6 +9,6 @@ import com.hireconnect.auth.dto.EmailRequest;
 @FeignClient(name = "notification-service")
 public interface NotificationClient {
 
-    @PostMapping("/notifications/email")
+    @PostMapping("/api/v1/notifications/email")
     void sendEmail(@RequestBody EmailRequest request);
 }

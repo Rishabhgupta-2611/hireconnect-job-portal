@@ -186,6 +186,31 @@ public class InterviewServiceImpl implements InterviewService {
 
     @Override
     @Transactional
+    public InterviewResponse cancelInterview(UUID interviewId, AuthenticatedUser currentUser) {
+        Interview interview = getInterview(interviewId);
+
+        if (isCandidate(currentUser)) {
+            assertOwnCandidate(currentUser, interview.getCandidateId());
+        } else if (isRecruiter(currentUser)) {
+            assertOwnRecruiter(currentUser, interview.getRecruiterId());
+        } else {
+            throw new AccessDeniedException("Only the assigned candidate or recruiter can cancel this interview");
+        }
+
+        if (interview.getStatus() == InterviewStatus.CANCELLED) {
+            return toResponse(interview);
+        }
+
+        assertValidTransition(interview.getStatus(), InterviewStatus.CANCELLED);
+        interview.setStatus(InterviewStatus.CANCELLED);
+
+        Interview saved = interviewRepository.save(interview);
+        publishEvent(saved, "interview.status.updated", "Interview cancelled");
+        return toResponse(saved);
+    }
+
+    @Override
+    @Transactional
     public InterviewResponse updateStatus(
             UUID interviewId,
             InterviewStatus status,

@@ -334,6 +334,45 @@ services:
       retries: 10
       start_period: 40s
 
+  hireconnect-web:
+    build:
+      context: ./hireconnect-web
+    container_name: hireconnect-web
+    restart: always
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}
+      API_GATEWAY_URL: http://api-gateway:8080
+    ports:
+      - "8090:8090"
+    depends_on:
+      discovery-server:
+        condition: service_started
+      api-gateway:
+        condition: service_started
+      auth-service:
+        condition: service_started
+      profile-service:
+        condition: service_healthy
+      job-service:
+        condition: service_healthy
+      application-service:
+        condition: service_healthy
+      analytics-service:
+        condition: service_healthy
+      interview-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+      subscription-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8090/actuator/health/readiness >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
 volumes:
   postgres_data:
   profile_service_uploads:

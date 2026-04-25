@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/interviews")
+@RequestMapping("/api/v1/interviews")
 @RequiredArgsConstructor
 @Validated
 public class InterviewResource {
@@ -55,7 +55,7 @@ public class InterviewResource {
         return ResponseEntity.ok(interviewService.getAllInterviews());
     }
 
-    @GetMapping({"/me", "/candidate/me"})
+    @GetMapping("/candidate/me")
     @PreAuthorize("hasRole('CANDIDATE')")
     public ResponseEntity<List<InterviewResponse>> getMyCandidateInterviews(Authentication authentication) {
         return ResponseEntity.ok(interviewService.getOwnCandidateInterviews(currentUser(authentication)));
@@ -112,6 +112,17 @@ public class InterviewResource {
     ) {
         return ResponseEntity.ok(
                 interviewService.rescheduleInterview(interviewId, request, currentUser(authentication))
+        );
+    }
+
+    @RequestMapping(path = "/{interviewId}/cancel", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    @PreAuthorize("hasAnyRole('CANDIDATE', 'RECRUITER')")
+    public ResponseEntity<InterviewResponse> cancelInterview(
+            Authentication authentication,
+            @PathVariable UUID interviewId
+    ) {
+        return ResponseEntity.ok(
+                interviewService.cancelInterview(interviewId, currentUser(authentication))
         );
     }
 

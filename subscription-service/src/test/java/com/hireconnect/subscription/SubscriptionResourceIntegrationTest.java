@@ -62,7 +62,7 @@ class SubscriptionResourceIntegrationTest {
 
     @Test
     void listPlansReturnsExpectedTiers() throws Exception {
-        mockMvc.perform(get("/subscriptions/plans"))
+        mockMvc.perform(get("/api/v1/subscriptions/plans"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(3)))
                 .andExpect(jsonPath("$[0].plan", is("FREE")))
@@ -85,7 +85,7 @@ class SubscriptionResourceIntegrationTest {
         UUID recruiterId = UUID.randomUUID();
         String token = bearerToken(recruiterId, "RECRUITER");
 
-        mockMvc.perform(post("/subscriptions")
+        mockMvc.perform(post("/api/v1/subscriptions")
                         .header("Authorization", token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
@@ -97,13 +97,13 @@ class SubscriptionResourceIntegrationTest {
                 .andExpect(jsonPath("$.status", is("ACTIVE")))
                 .andExpect(jsonPath("$.billingCycle", is("MONTHLY")));
 
-        mockMvc.perform(get("/subscriptions/me")
+        mockMvc.perform(get("/api/v1/subscriptions/me")
                         .header("Authorization", token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.recruiterId", is(recruiterId.toString())))
                 .andExpect(jsonPath("$.jobPostingLimit", is(20)));
 
-        mockMvc.perform(get("/invoices/me")
+        mockMvc.perform(get("/api/v1/invoices/me")
                         .header("Authorization", token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
@@ -146,7 +146,7 @@ class SubscriptionResourceIntegrationTest {
                 "paymentMode", "WALLET"
         ));
 
-        mockMvc.perform(patch("/subscriptions/{subscriptionId}/plan", initialSubscription.getSubscriptionId())
+        mockMvc.perform(patch("/api/v1/subscriptions/{subscriptionId}/plan", initialSubscription.getSubscriptionId())
                         .header("Authorization", token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(upgradeRequest))
@@ -160,7 +160,7 @@ class SubscriptionResourceIntegrationTest {
                 .findFirst()
                 .orElseThrow();
 
-        mockMvc.perform(patch("/subscriptions/{subscriptionId}/cancel", activeSubscription.getSubscriptionId())
+        mockMvc.perform(patch("/api/v1/subscriptions/{subscriptionId}/cancel", activeSubscription.getSubscriptionId())
                         .header("Authorization", token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status", is("CANCELLED")));
@@ -182,7 +182,7 @@ class SubscriptionResourceIntegrationTest {
                         .build()
         );
 
-        mockMvc.perform(get("/subscriptions/recruiter/{recruiterId}", ownerId)
+        mockMvc.perform(get("/api/v1/subscriptions/recruiter/{recruiterId}", ownerId)
                         .header("Authorization", bearerToken(otherRecruiterId, "RECRUITER")))
                 .andExpect(status().isForbidden());
     }

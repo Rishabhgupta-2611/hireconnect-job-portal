@@ -9,7 +9,7 @@ import java.util.List;
 
 @FeignClient(
         name = "application-service",
-        path = "/applications"
+        path = "/api/v1/applications"
 )
 public interface ApplicationServiceClient {
 

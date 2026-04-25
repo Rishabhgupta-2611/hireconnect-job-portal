@@ -30,6 +30,8 @@ public interface InterviewService {
 
     InterviewResponse rescheduleInterview(UUID interviewId, RescheduleRequest request, AuthenticatedUser currentUser);
 
+    InterviewResponse cancelInterview(UUID interviewId, AuthenticatedUser currentUser);
+
     InterviewResponse updateStatus(UUID interviewId, InterviewStatus status, AuthenticatedUser currentUser);
 
     InterviewResponse updateFeedback(UUID interviewId, FeedbackUpdateRequest request, AuthenticatedUser currentUser);

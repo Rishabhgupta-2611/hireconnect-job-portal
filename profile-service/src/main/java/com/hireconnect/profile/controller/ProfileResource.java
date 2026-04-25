@@ -12,6 +12,7 @@ import com.hireconnect.profile.dto.ResumeUploadResponse;
 import com.hireconnect.profile.dto.SavedJobResponse;
 import com.hireconnect.profile.service.ProfileService;
 import com.hireconnect.profile.util.ResumeParser;
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -36,7 +37,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/profiles")
+@RequestMapping("/api/v1/profiles")
 @RequiredArgsConstructor
 public class ProfileResource {
 
@@ -45,6 +46,7 @@ public class ProfileResource {
 
     @PostMapping
     @PreAuthorize("hasAnyRole('CANDIDATE', 'RECRUITER')")
+    @Hidden
     public ResponseEntity<?> createOwnProfile(
             Authentication authentication,
             @Valid @RequestBody ProfileBootstrapRequest request
@@ -98,12 +100,14 @@ public class ProfileResource {
 
     @GetMapping("/by-profile/{profileId}")
     @PreAuthorize("hasAnyRole('CANDIDATE', 'RECRUITER')")
+    @Hidden
     public ResponseEntity<ProfileEnvelopeResponse> getProfileByProfileId(@PathVariable UUID profileId) {
         return ResponseEntity.ok(profileService.getProfileByProfileId(profileId));
     }
 
     @GetMapping("/search")
     @PreAuthorize("hasRole('RECRUITER')")
+    @Hidden
     public ResponseEntity<ProfileEnvelopeResponse> findProfile(
             @RequestParam(required = false) String email,
             @RequestParam(required = false) String mobile
@@ -165,6 +169,7 @@ public class ProfileResource {
 
     @GetMapping("/candidates")
     @PreAuthorize("hasRole('RECRUITER')")
+    @Hidden
     public ResponseEntity<List<CandidateProfileResponse>> getAllCandidateProfiles() {
         return ResponseEntity.ok(profileService.getAllCandidateProfiles());
     }
@@ -199,6 +204,7 @@ public class ProfileResource {
 
     @GetMapping("/recruiters")
     @PreAuthorize("hasRole('RECRUITER')")
+    @Hidden
     public ResponseEntity<List<RecruiterProfileResponse>> getAllRecruiterProfiles() {
         return ResponseEntity.ok(profileService.getAllRecruiterProfiles());
     }
@@ -246,14 +252,14 @@ public class ProfileResource {
 
     private URI candidateLocation(UUID userId) {
         return ServletUriComponentsBuilder.fromCurrentContextPath()
-                .path("/profiles/candidates/{userId}")
+                .path("/api/v1/profiles/candidates/{userId}")
                 .buildAndExpand(userId)
                 .toUri();
     }
 
     private URI recruiterLocation(UUID userId) {
         return ServletUriComponentsBuilder.fromCurrentContextPath()
-                .path("/profiles/recruiters/{userId}")
+                .path("/api/v1/profiles/recruiters/{userId}")
                 .buildAndExpand(userId)
                 .toUri();
     }

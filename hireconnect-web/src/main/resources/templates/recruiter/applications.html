@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/fragments :: head(${pageTitle})}"></head>
+<body>
+<div class="dashboard-shell">
+    <div class="dashboard-layout">
+        <aside th:replace="~{common/fragments :: recruiterNav('applications')}"></aside>
+
+        <main class="dashboard-main">
+            <div class="page-title">
+                <div>
+                    <h1>Applications</h1>
+                    <p>Review incoming candidates and move them through the hiring funnel.</p>
+                </div>
+            </div>
+
+            <div th:if="${param.shortlisted}" class="alert success">Candidate shortlisted successfully.</div>
+            <div th:if="${param.rejected}" class="alert warning">Candidate rejected successfully.</div>
+
+            <section class="table-card">
+                <div class="empty-state" th:if="${#lists.isEmpty(applications)}">No applications found for your jobs.</div>
+                <table th:if="${!#lists.isEmpty(applications)}">
+                    <thead>
+                    <tr>
+                        <th>Candidate</th>
+                        <th>Email</th>
+                        <th>Job</th>
+                        <th>Status</th>
+                        <th>Applied</th>
+                        <th>Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="application : ${applications}">
+                        <td th:text="${application.candidateName} ?: 'Candidate unavailable'">Candidate</td>
+                        <td th:text="${application.candidateEmail} ?: 'Email unavailable'">Email</td>
+                        <td th:text="${application.jobTitle} ?: 'Job unavailable'">Job</td>
+                        <td><span class="badge" th:text="${application.status}">APPLIED</span></td>
+                        <td th:text="${application.appliedAt != null ? #temporals.format(application.appliedAt, 'dd MMM yyyy, hh:mm a') : 'Not available'}">Date</td>
+                        <td>
+                            <div class="table-actions">
+                                <form th:action="@{/recruiter/applications/{applicationId}/shortlist(applicationId=${application.applicationId})}" method="post">
+                                    <button type="submit" class="button-secondary">Shortlist</button>
+                                </form>
+                                <form th:action="@{/recruiter/applications/{applicationId}/reject(applicationId=${application.applicationId})}" method="post">
+                                    <button type="submit" class="button-danger">Reject</button>
+                                </form>
+                                <a th:href="@{/recruiter/interviews/schedule/{applicationId}(applicationId=${application.applicationId})}" class="button">Schedule Interview</a>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+</div>
+</body>
+</html>

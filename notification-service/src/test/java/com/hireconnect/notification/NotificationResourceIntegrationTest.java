@@ -64,7 +64,7 @@ class NotificationResourceIntegrationTest {
     void createSendNotificationTest() throws Exception {
         UUID userId = UUID.randomUUID();
 
-        mockMvc.perform(post("/notifications")
+        mockMvc.perform(post("/api/v1/notifications")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(UUID.randomUUID(), "admin@hireconnect.com", "ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
@@ -75,7 +75,7 @@ class NotificationResourceIntegrationTest {
                                 "message", "Complete your HireConnect profile to improve visibility."
                         ))))
                 .andExpect(status().isCreated())
-                .andExpect(header().string(HttpHeaders.LOCATION, org.hamcrest.Matchers.containsString("/notifications/")))
+                .andExpect(header().string(HttpHeaders.LOCATION, org.hamcrest.Matchers.containsString("/api/v1/notifications/")))
                 .andExpect(jsonPath("$.userId").value(userId.toString()))
                 .andExpect(jsonPath("$.type").value("CANDIDATE_ALERT"))
                 .andExpect(jsonPath("$.channel").value("IN_APP"))
@@ -89,7 +89,7 @@ class NotificationResourceIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer definitely-invalid-token"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.openapi").exists())
-                .andExpect(jsonPath("$.paths['/notifications/me']").exists());
+                .andExpect(jsonPath("$.paths['/api/v1/notifications/me']").exists());
     }
 
     @Test
@@ -108,7 +108,7 @@ class NotificationResourceIntegrationTest {
         createNotification(userId, "Second Alert");
         createNotification(otherUserId, "Other User Alert");
 
-        mockMvc.perform(get("/notifications/me")
+        mockMvc.perform(get("/api/v1/notifications/me")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(userId, "candidate@hireconnect.com", "CANDIDATE")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)))
@@ -121,12 +121,12 @@ class NotificationResourceIntegrationTest {
         UUID userId = UUID.randomUUID();
         UUID notificationId = createNotification(userId, "Read Me");
 
-        mockMvc.perform(patch("/notifications/{notificationId}/read", notificationId)
+        mockMvc.perform(patch("/api/v1/notifications/{notificationId}/read", notificationId)
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(userId, "candidate@hireconnect.com", "CANDIDATE")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.read").value(true));
 
-        String emailResponse = mockMvc.perform(post("/notifications/email")
+        String emailResponse = mockMvc.perform(post("/api/v1/notifications/email")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "userId", userId,
@@ -143,7 +143,7 @@ class NotificationResourceIntegrationTest {
 
         UUID emailNotificationId = UUID.fromString(objectMapper.readTree(emailResponse).get("notificationId").asText());
 
-        mockMvc.perform(patch("/notifications/{notificationId}/status", emailNotificationId)
+        mockMvc.perform(patch("/api/v1/notifications/{notificationId}/status", emailNotificationId)
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(UUID.randomUUID(), "admin@hireconnect.com", "ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("status", "PENDING"))))
@@ -157,18 +157,18 @@ class NotificationResourceIntegrationTest {
         UUID intruderId = UUID.randomUUID();
         UUID notificationId = createNotification(ownerId, "Private Alert");
 
-        mockMvc.perform(get("/notifications/{notificationId}", notificationId)
+        mockMvc.perform(get("/api/v1/notifications/{notificationId}", notificationId)
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(intruderId, "intruder@hireconnect.com", "CANDIDATE")))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(patch("/notifications/{notificationId}/read", notificationId)
+        mockMvc.perform(patch("/api/v1/notifications/{notificationId}/read", notificationId)
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(intruderId, "intruder@hireconnect.com", "CANDIDATE")))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void denyUnauthenticatedAccessTest() throws Exception {
-        mockMvc.perform(get("/notifications/me"))
+        mockMvc.perform(get("/api/v1/notifications/me"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -201,7 +201,7 @@ class NotificationResourceIntegrationTest {
     }
 
     private UUID createNotification(UUID userId, String title) throws Exception {
-        String response = mockMvc.perform(post("/notifications")
+        String response = mockMvc.perform(post("/api/v1/notifications")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(UUID.randomUUID(), "admin@hireconnect.com", "ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(

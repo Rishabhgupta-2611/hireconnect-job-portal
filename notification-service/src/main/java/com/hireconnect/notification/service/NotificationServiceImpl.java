@@ -57,7 +57,7 @@ public class NotificationServiceImpl implements NotificationService {
     public NotificationResponse createNotification(NotificationRequest request, AuthenticatedUser currentUser) {
         ensureAdmin(currentUser);
         if (request.getChannel() == NotificationChannel.EMAIL) {
-            throw new IllegalArgumentException("Use /notifications/email for email delivery requests");
+            throw new IllegalArgumentException("Use /api/v1/notifications/email for email delivery requests");
         }
 
         Notification notification = new Notification();

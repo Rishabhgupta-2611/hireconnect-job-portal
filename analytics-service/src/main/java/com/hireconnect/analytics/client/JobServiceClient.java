@@ -12,7 +12,7 @@ import java.util.UUID;
 
 @FeignClient(
         name = "job-service",
-        path = "/jobs"
+        path = "/api/v1/jobs"
 )
 public interface JobServiceClient {
 

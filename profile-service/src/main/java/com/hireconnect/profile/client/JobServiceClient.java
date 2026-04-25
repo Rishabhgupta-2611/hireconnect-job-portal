@@ -25,7 +25,7 @@ public class JobServiceClient {
 
     public Map<String, Object> getJobById(Long jobId) {
         try {
-            String url = jobServiceUrl + "/jobs/" + jobId;
+            String url = jobServiceUrl + "/api/v1/jobs/" + jobId;
             ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
                     url,
                     HttpMethod.GET,

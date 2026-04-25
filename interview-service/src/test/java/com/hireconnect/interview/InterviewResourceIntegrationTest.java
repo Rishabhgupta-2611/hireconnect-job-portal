@@ -77,12 +77,12 @@ class InterviewResourceIntegrationTest {
 
         stubApplication(applicationId, candidateId, recruiterId, ApplicationStatus.SHORTLISTED);
 
-        mockMvc.perform(post("/interviews")
+        mockMvc.perform(post("/api/v1/interviews")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(recruiterId, "recruiter@hireconnect.com", "RECRUITER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validInterviewRequest(applicationId, 2))))
                 .andExpect(status().isCreated())
-                .andExpect(header().string(HttpHeaders.LOCATION, containsString("/interviews/")))
+                .andExpect(header().string(HttpHeaders.LOCATION, containsString("/api/v1/interviews/")))
                 .andExpect(jsonPath("$.applicationId").value(applicationId.toString()))
                 .andExpect(jsonPath("$.candidateId").value(candidateId.toString()))
                 .andExpect(jsonPath("$.recruiterId").value(recruiterId.toString()))
@@ -109,7 +109,7 @@ class InterviewResourceIntegrationTest {
         schedule(appTwo, recruiterId, 3);
         schedule(appThree, recruiterId, 4);
 
-        mockMvc.perform(get("/interviews/me")
+        mockMvc.perform(get("/api/v1/interviews/candidate/me")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(candidateOne, "candidate.one@hireconnect.com", "CANDIDATE")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)))
@@ -126,7 +126,7 @@ class InterviewResourceIntegrationTest {
         stubApplication(applicationId, candidateId, recruiterId, ApplicationStatus.SHORTLISTED);
         UUID interviewId = schedule(applicationId, recruiterId, 2);
 
-        mockMvc.perform(patch("/interviews/{interviewId}/confirm", interviewId)
+        mockMvc.perform(patch("/api/v1/interviews/{interviewId}/confirm", interviewId)
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(candidateId, "candidate@hireconnect.com", "CANDIDATE")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.interviewId").value(interviewId.toString()))
@@ -142,7 +142,7 @@ class InterviewResourceIntegrationTest {
         stubApplication(applicationId, candidateId, recruiterId, ApplicationStatus.SHORTLISTED);
         UUID interviewId = schedule(applicationId, recruiterId, 2);
 
-        mockMvc.perform(patch("/interviews/{interviewId}/status", interviewId)
+        mockMvc.perform(patch("/api/v1/interviews/{interviewId}/status", interviewId)
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(recruiterId, "recruiter@hireconnect.com", "RECRUITER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("status", "COMPLETED"))))
@@ -160,7 +160,7 @@ class InterviewResourceIntegrationTest {
         UUID interviewId = schedule(applicationId, recruiterId, 2);
         markCompleted(interviewId, recruiterId);
 
-        mockMvc.perform(patch("/interviews/{interviewId}/feedback", interviewId)
+        mockMvc.perform(patch("/api/v1/interviews/{interviewId}/feedback", interviewId)
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(recruiterId, "recruiter@hireconnect.com", "RECRUITER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
@@ -185,17 +185,17 @@ class InterviewResourceIntegrationTest {
         stubApplication(applicationId, candidateId, recruiterId, ApplicationStatus.SHORTLISTED);
         UUID interviewId = schedule(applicationId, recruiterId, 2);
 
-        mockMvc.perform(get("/interviews/{interviewId}", interviewId)
+        mockMvc.perform(get("/api/v1/interviews/{interviewId}", interviewId)
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(otherCandidateId, "intruder@hireconnect.com", "CANDIDATE")))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(patch("/interviews/{interviewId}/status", interviewId)
+        mockMvc.perform(patch("/api/v1/interviews/{interviewId}/status", interviewId)
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(otherRecruiterId, "other.recruiter@hireconnect.com", "RECRUITER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("status", "CANCELLED"))))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(patch("/interviews/{interviewId}/feedback", interviewId)
+        mockMvc.perform(patch("/api/v1/interviews/{interviewId}/feedback", interviewId)
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(candidateId, "candidate@hireconnect.com", "CANDIDATE"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("feedback", "Unauthorized"))))
@@ -212,7 +212,7 @@ class InterviewResourceIntegrationTest {
         UUID interviewId = schedule(applicationId, recruiterId, 2);
         LocalDateTime rescheduledAt = LocalDateTime.now().plusDays(5).truncatedTo(ChronoUnit.SECONDS);
 
-        mockMvc.perform(patch("/interviews/{interviewId}/reschedule", interviewId)
+        mockMvc.perform(patch("/api/v1/interviews/{interviewId}/reschedule", interviewId)
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(candidateId, "candidate@hireconnect.com", "CANDIDATE"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("newScheduledAt", rescheduledAt))))
@@ -234,7 +234,7 @@ class InterviewResourceIntegrationTest {
     }
 
     private UUID schedule(UUID applicationId, UUID recruiterId, int daysFromNow) throws Exception {
-        String response = mockMvc.perform(post("/interviews")
+        String response = mockMvc.perform(post("/api/v1/interviews")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(recruiterId, "recruiter@hireconnect.com", "RECRUITER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validInterviewRequest(applicationId, daysFromNow))))
@@ -248,7 +248,7 @@ class InterviewResourceIntegrationTest {
     }
 
     private void markCompleted(UUID interviewId, UUID recruiterId) throws Exception {
-        mockMvc.perform(patch("/interviews/{interviewId}/status", interviewId)
+        mockMvc.perform(patch("/api/v1/interviews/{interviewId}/status", interviewId)
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(recruiterId, "recruiter@hireconnect.com", "RECRUITER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("status", "COMPLETED"))))

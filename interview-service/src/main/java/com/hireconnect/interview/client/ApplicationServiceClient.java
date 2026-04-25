@@ -17,10 +17,10 @@ import java.util.UUID;
 )
 public interface ApplicationServiceClient {
 
-    @GetMapping("/applications/{applicationId}")
+    @GetMapping("/api/v1/applications/{applicationId}")
     ApplicationSummary getApplicationById(@PathVariable("applicationId") UUID applicationId);
 
-    @PutMapping("/applications/{applicationId}/status")
+    @PutMapping("/api/v1/applications/{applicationId}/status")
     void updateStatus(
             @PathVariable("applicationId") UUID applicationId,
             @RequestBody ApplicationStatusUpdateRequest request

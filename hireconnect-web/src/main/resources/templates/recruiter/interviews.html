@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/fragments :: head(${pageTitle})}"></head>
+<body>
+<div class="dashboard-shell">
+    <div class="dashboard-layout">
+        <aside th:replace="~{common/fragments :: recruiterNav('interviews')}"></aside>
+
+        <main class="dashboard-main">
+            <div class="page-title">
+                <div>
+                    <h1>Interviews</h1>
+                    <p>Review all interviews scheduled for your current hiring pipeline.</p>
+                </div>
+            </div>
+
+            <div th:if="${param.scheduled}" class="alert success">Interview scheduled successfully.</div>
+
+            <section class="table-card">
+                <div class="empty-state" th:if="${#lists.isEmpty(interviews)}">No interviews have been scheduled yet.</div>
+                <table th:if="${!#lists.isEmpty(interviews)}">
+                    <thead>
+                    <tr>
+                        <th>Candidate</th>
+                        <th>Job</th>
+                        <th>Mode</th>
+                        <th>When</th>
+                        <th>Status</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="interview : ${interviews}">
+                        <td th:text="${interview.candidateName} ?: 'Candidate unavailable'">Candidate</td>
+                        <td th:text="${interview.jobTitle} ?: 'Job unavailable'">Job</td>
+                        <td th:text="${interview.mode} ?: 'TBD'">ONLINE</td>
+                        <td th:text="${interview.scheduledAt != null ? #temporals.format(interview.scheduledAt, 'dd MMM yyyy, hh:mm a') : 'Pending'}">Date</td>
+                        <td><span class="badge" th:text="${interview.status} ?: 'SCHEDULED'">SCHEDULED</span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+</div>
+</body>
+</html>

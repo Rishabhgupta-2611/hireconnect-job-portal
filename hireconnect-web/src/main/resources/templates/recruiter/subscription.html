@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/fragments :: head(${pageTitle})}"></head>
+<body>
+<div class="dashboard-shell">
+    <div class="dashboard-layout">
+        <aside th:replace="~{common/fragments :: recruiterNav('subscription')}"></aside>
+
+        <main class="dashboard-main">
+            <div class="page-title">
+                <div>
+                    <h1>Manage Subscription</h1>
+                    <p>Choose a recruiter plan, review current subscription details, and inspect plan history.</p>
+                </div>
+            </div>
+
+            <div th:if="${param.updated}" class="alert success">Subscription updated successfully.</div>
+            <div th:if="${param.cancelled}" class="alert warning">Subscription cancelled successfully.</div>
+
+            <section class="cards-grid">
+                <article class="card">
+                    <h2 class="section-heading">Current Subscription</h2>
+                    <div class="empty-state" th:if="${subscription == null}">
+                        No active subscription found. Choose a plan below to activate one.
+                    </div>
+                    <div class="stack" th:if="${subscription != null}">
+                        <div class="detail-row">
+                            <span class="muted">Plan</span>
+                            <span class="value" th:text="${subscription.planName != null ? subscription.planName : subscription.plan}">PRO</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="muted">Status</span>
+                            <span class="badge success" th:text="${subscription.status}">ACTIVE</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="muted">Billing cycle</span>
+                            <span class="value" th:text="${subscription.billingCycle} ?: 'Monthly'">Monthly</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="muted">Amount paid</span>
+                            <span class="value" th:text="${subscription.amountPaid} ?: 0">0</span>
+                        </div>
+                        <div class="detail-row" th:if="${subscription.endDate != null}">
+                            <span class="muted">Valid until</span>
+                            <span class="value" th:text="${subscription.endDate}">2026-01-01</span>
+                        </div>
+                        <form th:if="${subscription.subscriptionId != null}" th:action="@{/recruiter/subscription/{subscriptionId}/cancel(subscriptionId=${subscription.subscriptionId})}" method="post">
+                            <button type="submit" class="button-danger">Cancel Subscription</button>
+                        </form>
+                    </div>
+                </article>
+
+                <article class="card">
+                    <h2 class="section-heading">Change Plan</h2>
+                    <form th:action="@{/recruiter/subscription}" th:object="${subscriptionRequest}" method="post" class="stack">
+                        <label class="field">
+                            <span>Plan</span>
+                            <select th:field="*{plan}">
+                                <option value="">Choose a plan</option>
+                                <option th:each="plan : ${subscriptionPlans}" th:value="${plan}" th:text="${plan}">PROFESSIONAL</option>
+                            </select>
+                            <small class="error-text" th:if="${#fields.hasErrors('plan')}" th:errors="*{plan}">Required</small>
+                        </label>
+
+                        <label class="field">
+                            <span>Payment method</span>
+                            <select th:field="*{paymentMode}">
+                                <option value="">Choose payment method</option>
+                                <option th:each="method : ${paymentMethods}" th:value="${method}" th:text="${method}">CARD</option>
+                            </select>
+                        </label>
+
+                        <button type="submit" class="button">Save Plan</button>
+                    </form>
+                </article>
+            </section>
+
+            <section class="cards-grid">
+                <article class="card">
+                    <h2 class="section-heading">Available Plans</h2>
+                    <div class="empty-state" th:if="${#lists.isEmpty(plans)}">No plans were returned by the subscription service.</div>
+                    <div class="list" th:if="${!#lists.isEmpty(plans)}">
+                        <article class="list-item" th:each="plan : ${plans}">
+                            <h3 th:text="${plan.planName != null ? plan.planName : plan.plan}">Plan</h3>
+                            <p class="muted">
+                                <span th:text="${plan.monthlyPrice} ?: 0">0</span>
+                                <span> </span>
+                                <span th:text="${plan.currency} ?: 'INR'">INR</span>
+                                <span> / </span>
+                                <span th:text="${plan.billingCycle} ?: 'Monthly'">Monthly</span>
+                            </p>
+                            <ul class="detail-list" th:if="${plan.features != null}">
+                                <li th:each="feature : ${plan.features}" th:text="${feature}">Feature</li>
+                            </ul>
+                        </article>
+                    </div>
+                </article>
+
+                <article class="card">
+                    <h2 class="section-heading">Subscription History</h2>
+                    <div class="empty-state" th:if="${#lists.isEmpty(subscriptionHistory)}">No previous subscriptions found.</div>
+                    <div class="list" th:if="${!#lists.isEmpty(subscriptionHistory)}">
+                        <article class="list-item" th:each="item : ${subscriptionHistory}">
+                            <h3 th:text="${item.planName != null ? item.planName : item.plan}">Plan</h3>
+                            <p class="muted">
+                                <span th:text="${item.startDate} ?: 'Unknown start'">Start</span>
+                                <span> to </span>
+                                <span th:text="${item.endDate} ?: 'Active'">End</span>
+                            </p>
+                            <span class="badge" th:text="${item.status}">ACTIVE</span>
+                        </article>
+                    </div>
+                </article>
+            </section>
+        </main>
+    </div>
+</div>
+</body>
+</html>

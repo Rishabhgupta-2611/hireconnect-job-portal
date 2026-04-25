@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/fragments :: head(${pageTitle})}"></head>
+<body>
+<div class="dashboard-shell">
+    <div class="dashboard-layout">
+        <aside th:replace="~{common/fragments :: recruiterNav('jobs')}"></aside>
+
+        <main class="dashboard-main">
+            <div class="page-title">
+                <div>
+                    <h1>Manage Jobs</h1>
+                    <p>Create, edit, pause, close, and delete recruiter-owned jobs.</p>
+                </div>
+                <div class="page-actions">
+                    <a th:href="@{/recruiter/jobs/new}" class="button">Post New Job</a>
+                </div>
+            </div>
+
+            <div th:if="${param.created}" class="alert success">Job created successfully.</div>
+            <div th:if="${param.updated}" class="alert success">Job updated successfully.</div>
+            <div th:if="${param.statusChanged}" class="alert success">Job status updated successfully.</div>
+            <div th:if="${param.deleted}" class="alert success">Job deleted successfully.</div>
+
+            <section class="table-card">
+                <div class="empty-state" th:if="${#lists.isEmpty(jobs)}">No jobs have been posted yet.</div>
+                <table th:if="${!#lists.isEmpty(jobs)}">
+                    <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        <th>Views</th>
+                        <th>Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="job : ${jobs}">
+                        <td th:text="${job.title}">Job</td>
+                        <td th:text="${job.category}">Category</td>
+                        <td th:text="${job.location}">Location</td>
+                        <td><span class="badge" th:text="${job.status}">OPEN</span></td>
+                        <td th:text="${job.viewCount} ?: 0">0</td>
+                        <td>
+                            <div class="table-actions">
+                                <a th:href="@{/recruiter/jobs/{jobId}/edit(jobId=${job.jobId})}" class="button-secondary">Edit</a>
+                                <form th:if="${job.status != T(com.hireconnect.web.enums.JobStatus).PAUSED}"
+                                      th:action="@{/recruiter/jobs/{jobId}/pause(jobId=${job.jobId})}" method="post">
+                                    <button type="submit" class="button-secondary">Pause</button>
+                                </form>
+                                <form th:if="${job.status != T(com.hireconnect.web.enums.JobStatus).CLOSED}"
+                                      th:action="@{/recruiter/jobs/{jobId}/close(jobId=${job.jobId})}" method="post">
+                                    <button type="submit" class="button-secondary">Close</button>
+                                </form>
+                                <form th:action="@{/recruiter/jobs/{jobId}/delete(jobId=${job.jobId})}" method="post">
+                                    <button type="submit" class="button-danger">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+</div>
+</body>
+</html>

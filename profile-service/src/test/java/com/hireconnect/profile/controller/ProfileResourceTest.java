@@ -98,12 +98,12 @@ class ProfileResourceTest {
 
         when(profileService.createCandidateProfile(eq(userId), any(CandidateProfileRequest.class))).thenReturn(response);
 
-        mockMvc.perform(post("/profiles/candidates")
+        mockMvc.perform(post("/api/v1/profiles/candidates")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(userId, request.getEmail(), "CANDIDATE"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsBytes(request)))
                 .andExpect(status().isCreated())
-                .andExpect(header().string(HttpHeaders.LOCATION, "http://localhost/profiles/candidates/" + userId))
+                .andExpect(header().string(HttpHeaders.LOCATION, "http://localhost/api/v1/profiles/candidates/" + userId))
                 .andExpect(jsonPath("$.userId").value(userId.toString()))
                 .andExpect(jsonPath("$.skills[0]").value("Java"));
     }
@@ -127,7 +127,7 @@ class ProfileResourceTest {
 
         when(profileService.getOwnProfile(userId)).thenReturn(response);
 
-        mockMvc.perform(get("/profiles/me")
+        mockMvc.perform(get("/api/v1/profiles/me")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(userId, "neha.gupta@email.com", "CANDIDATE")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.role").value("CANDIDATE"))
@@ -158,7 +158,7 @@ class ProfileResourceTest {
 
         when(profileService.updateCandidateProfile(eq(userId), any(CandidateProfileRequest.class))).thenReturn(response);
 
-        mockMvc.perform(put("/profiles/candidates/{userId}", userId)
+        mockMvc.perform(put("/api/v1/profiles/candidates/{userId}", userId)
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(userId, request.getEmail(), "CANDIDATE"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsBytes(request)))
@@ -176,7 +176,7 @@ class ProfileResourceTest {
                 .mobile("7654321098")
                 .build();
 
-        mockMvc.perform(put("/profiles/candidates/{userId}", targetUserId)
+        mockMvc.perform(put("/api/v1/profiles/candidates/{userId}", targetUserId)
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(authenticatedUserId, "amit.patel@email.com", "CANDIDATE"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsBytes(request)))
@@ -190,7 +190,7 @@ class ProfileResourceTest {
         UUID authenticatedUserId = UUID.randomUUID();
         UUID targetUserId = UUID.randomUUID();
 
-        mockMvc.perform(delete("/profiles/candidates/{userId}", targetUserId)
+        mockMvc.perform(delete("/api/v1/profiles/candidates/{userId}", targetUserId)
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(authenticatedUserId, "amit.patel@email.com", "CANDIDATE")))
                 .andExpect(status().isForbidden());
 
@@ -206,7 +206,7 @@ class ProfileResourceTest {
                 .mobile("123")
                 .build();
 
-        mockMvc.perform(post("/profiles/candidates")
+        mockMvc.perform(post("/api/v1/profiles/candidates")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(userId, "invalid@email.com", "CANDIDATE"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsBytes(request)))

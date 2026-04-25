@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/fragments :: head(${pageTitle})}"></head>
+<body>
+<div class="dashboard-shell">
+    <div class="dashboard-layout">
+        <aside th:replace="~{common/fragments :: candidateNav('dashboard')}"></aside>
+
+        <main class="dashboard-main">
+            <div class="page-title">
+                <div>
+                    <h1>Candidate Dashboard</h1>
+                    <p th:text="${profile.fullName != null ? 'Welcome back, ' + profile.fullName + '.' : 'Track your job search from one place.'}">Track your job search from one place.</p>
+                </div>
+            </div>
+
+            <div th:if="${param.registered}" class="alert success">Your account is ready and your candidate profile has been created.</div>
+            <div th:if="${param.oauth}" class="alert success">GitHub sign-in completed successfully.</div>
+
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">Applications</span>
+                    <span class="stat-value" th:text="${#lists.size(applications)}">0</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Interviews</span>
+                    <span class="stat-value" th:text="${#lists.size(interviews)}">0</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Saved jobs</span>
+                    <span class="stat-value" th:text="${#lists.size(savedJobs)}">0</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Unread notifications</span>
+                    <span class="stat-value" th:text="${notificationCount}">0</span>
+                </div>
+            </section>
+
+            <section class="cards-grid">
+                <article class="card">
+                    <h2 class="section-heading">Profile Snapshot</h2>
+                    <div class="detail-grid">
+                        <div class="detail-row">
+                            <span class="muted">Full name</span>
+                            <span class="value" th:text="${profile.fullName} ?: 'Not available'">Name</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="muted">Email</span>
+                            <span class="value" th:text="${profile.email} ?: 'Not available'">email@example.com</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="muted">Location</span>
+                            <span class="value" th:text="${profile.location} ?: 'Not set'">Bengaluru</span>
+                        </div>
+                    </div>
+                    <div class="page-actions">
+                        <a th:href="@{/candidate/profile}" class="button-secondary">View Profile</a>
+                        <a th:href="@{/candidate/jobs}" class="button">Search Jobs</a>
+                    </div>
+                </article>
+
+                <article class="card">
+                    <h2 class="section-heading">Saved Jobs</h2>
+                    <div class="empty-state" th:if="${#lists.isEmpty(savedJobs)}">No bookmarked jobs yet.</div>
+                    <div class="list" th:if="${!#lists.isEmpty(savedJobs)}">
+                        <article class="list-item" th:each="savedJob : ${savedJobs}">
+                            <h3 th:text="${savedJob.title != null ? savedJob.title : (savedJob.jobTitle != null ? savedJob.jobTitle : 'Saved job')}">Saved job</h3>
+                            <p class="muted">
+                                <span th:text="${savedJob.companyName} ?: 'Company not available'">Company</span>
+                                <span> · </span>
+                                <span th:text="${savedJob.location} ?: 'Location not available'">Location</span>
+                            </p>
+                        </article>
+                    </div>
+                </article>
+            </section>
+
+            <section class="table-card">
+                <h2 class="section-heading">Recent Applications</h2>
+                <div class="empty-state" th:if="${#lists.isEmpty(applications)}">You have not applied for any jobs yet.</div>
+                <table th:if="${!#lists.isEmpty(applications)}">
+                    <thead>
+                    <tr>
+                        <th>Job</th>
+                        <th>Company</th>
+                        <th>Status</th>
+                        <th>Applied</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="application : ${applications}">
+                        <td th:text="${application.jobTitle} ?: 'Job unavailable'">Job</td>
+                        <td th:text="${application.companyName} ?: 'Company unavailable'">Company</td>
+                        <td><span class="badge" th:text="${application.status}">APPLIED</span></td>
+                        <td th:text="${application.appliedAt != null ? #temporals.format(application.appliedAt, 'dd MMM yyyy, hh:mm a') : 'Not available'}">Date</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="table-card">
+                <h2 class="section-heading">Upcoming Interviews</h2>
+                <div class="empty-state" th:if="${#lists.isEmpty(interviews)}">No interviews scheduled yet.</div>
+                <table th:if="${!#lists.isEmpty(interviews)}">
+                    <thead>
+                    <tr>
+                        <th>Job</th>
+                        <th>Company</th>
+                        <th>Mode</th>
+                        <th>When</th>
+                        <th>Status</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="interview : ${interviews}">
+                        <td th:text="${interview.jobTitle} ?: 'Job unavailable'">Job</td>
+                        <td th:text="${interview.companyName} ?: 'Company unavailable'">Company</td>
+                        <td th:text="${interview.mode} ?: 'TBD'">ONLINE</td>
+                        <td th:text="${interview.scheduledAt != null ? #temporals.format(interview.scheduledAt, 'dd MMM yyyy, hh:mm a') : 'Pending'}">Time</td>
+                        <td><span class="badge" th:text="${interview.status} ?: 'SCHEDULED'">SCHEDULED</span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+</div>
+</body>
+</html>

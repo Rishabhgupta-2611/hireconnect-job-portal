@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{common/fragments :: head(${pageTitle})}"></head>
+<body>
+<div class="auth-shell">
+    <div th:replace="~{common/fragments :: topbar}"></div>
+
+    <main class="auth-grid">
+        <section class="auth-copy">
+            <span class="badge">Create your account</span>
+            <h1>Join HireConnect as a candidate or recruiter.</h1>
+            <p>
+                Registration creates your account in the auth service and bootstraps the right profile so the MVC
+                layer can send you directly into the matching workflow.
+            </p>
+        </section>
+
+        <section class="auth-card">
+            <h2 class="section-heading">Register</h2>
+
+            <form th:action="@{/register}" th:object="${registerRequest}" method="post" class="stack">
+                <div th:if="${#fields.hasGlobalErrors()}" class="alert danger" th:each="error : ${#fields.globalErrors()}" th:text="${error}">Unable to register.</div>
+
+                <div class="field-grid">
+                    <label class="field">
+                        <span>Full name</span>
+                        <input type="text" th:field="*{fullName}" placeholder="Aarav Sharma">
+                        <small class="error-text" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}">Required</small>
+                    </label>
+
+                    <label class="field">
+                        <span>Email</span>
+                        <input type="email" th:field="*{email}" placeholder="you@example.com">
+                        <small class="error-text" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">Required</small>
+                    </label>
+                </div>
+
+                <div class="field-grid">
+                    <label class="field">
+                        <span>Mobile number</span>
+                        <input type="text" th:field="*{mobileNumber}" placeholder="9876543210">
+                        <small class="error-text" th:if="${#fields.hasErrors('mobileNumber')}" th:errors="*{mobileNumber}">Required</small>
+                    </label>
+
+                    <label class="field">
+                        <span>Role</span>
+                        <select th:field="*{role}">
+                            <option value="">Choose a role</option>
+                            <option value="CANDIDATE">Candidate</option>
+                            <option value="RECRUITER">Recruiter</option>
+                        </select>
+                        <small class="error-text" th:if="${#fields.hasErrors('role')}" th:errors="*{role}">Required</small>
+                    </label>
+                </div>
+
+                <div class="field-grid">
+                    <label class="field">
+                        <span>Password</span>
+                        <input type="password" th:field="*{password}" placeholder="At least 8 characters">
+                        <small class="error-text" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">Required</small>
+                    </label>
+
+                    <label class="field">
+                        <span>Confirm password</span>
+                        <input type="password" th:field="*{confirmPassword}" placeholder="Repeat password">
+                        <small class="error-text" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}">Required</small>
+                    </label>
+                </div>
+
+                <div class="page-actions">
+                    <button type="submit" class="button">Create Account</button>
+                    <a th:href="@{/login}" class="button-secondary">Back to Sign In</a>
+                </div>
+            </form>
+        </section>
+    </main>
+</div>
+</body>
+</html>

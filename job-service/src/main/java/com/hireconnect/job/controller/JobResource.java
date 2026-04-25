@@ -6,6 +6,7 @@ import com.hireconnect.job.dto.JobResponse;
 import com.hireconnect.job.dto.JobSearchRequest;
 import com.hireconnect.job.enums.JobStatus;
 import com.hireconnect.job.service.JobService;
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -31,7 +32,7 @@ import java.util.Map;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/jobs")
+@RequestMapping("/api/v1/jobs")
 @RequiredArgsConstructor
 @Validated
 public class JobResource {
@@ -88,6 +89,7 @@ public class JobResource {
     }
 
     @GetMapping("/category/{category}")
+    @Hidden
     public ResponseEntity<List<JobResponse>> getJobsByCategory(
             @PathVariable String category,
             Authentication authentication
@@ -98,6 +100,7 @@ public class JobResource {
     }
 
     @GetMapping("/location/{location}")
+    @Hidden
     public ResponseEntity<List<JobResponse>> getJobsByLocation(
             @PathVariable String location,
             Authentication authentication
@@ -154,24 +157,28 @@ public class JobResource {
 
     @GetMapping("/{jobId}/views")
     @PreAuthorize("hasAnyRole('RECRUITER', 'CANDIDATE')")
+    @Hidden
     public ResponseEntity<Long> getJobViewCount(@PathVariable Long jobId, Authentication authentication) {
         return ResponseEntity.ok(jobService.getJobViewCount(jobId, currentUser(authentication)));
     }
 
     @GetMapping("/recruiter/{recruiterId}/count")
     @PreAuthorize("hasRole('RECRUITER')")
+    @Hidden
     public ResponseEntity<Long> getRecruiterJobCount(Authentication authentication, @PathVariable UUID recruiterId) {
         assertOwnRecruiter(currentUser(authentication), recruiterId);
         return ResponseEntity.ok(jobService.getRecruiterJobCount(recruiterId));
     }
 
     @GetMapping("/categories/top")
+    @Hidden
     public ResponseEntity<Map<String, Long>> getTopCategories() {
         return ResponseEntity.ok(jobService.getTopCategories());
     }
 
     @GetMapping("/recruiter/{recruiterId}/active/count")
     @PreAuthorize("hasRole('RECRUITER')")
+    @Hidden
     public ResponseEntity<Long> getActiveJobCount(Authentication authentication, @PathVariable UUID recruiterId) {
         assertOwnRecruiter(currentUser(authentication), recruiterId);
         return ResponseEntity.ok(jobService.getRecruiterJobCountByStatus(recruiterId, JobStatus.OPEN));
@@ -179,6 +186,7 @@ public class JobResource {
 
     @GetMapping("/recruiter/{recruiterId}/closed/count")
     @PreAuthorize("hasRole('RECRUITER')")
+    @Hidden
     public ResponseEntity<Long> getClosedJobCount(Authentication authentication, @PathVariable UUID recruiterId) {
         assertOwnRecruiter(currentUser(authentication), recruiterId);
         return ResponseEntity.ok(jobService.getRecruiterJobCountByStatus(recruiterId, JobStatus.CLOSED));

@@ -29,7 +29,7 @@ public class JobServiceClient {
 
     public UUID getRecruiterIdByJobId(Long jobId) {
         try {
-            String url = jobServiceUrl + "/jobs/" + jobId;
+            String url = jobServiceUrl + "/api/v1/jobs/" + jobId;
             @SuppressWarnings("rawtypes")
             ResponseEntity<Map> response = restTemplate.getForEntity(url, Map.class);
             Map<?, ?> body = response.getBody();

@@ -1,0 +1,59 @@
+server:
+  port: ${SERVER_PORT:8090}
+
+spring:
+  application:
+    name: hireconnect-web
+  profiles:
+    default: local
+  thymeleaf:
+    cache: true
+    prefix: classpath:/templates/
+    suffix: .html
+    mode: HTML
+  jackson:
+    time-zone: Asia/Kolkata
+  cloud:
+    compatibility-verifier:
+      enabled: false
+
+eureka:
+  client:
+    enabled: ${EUREKA_CLIENT_ENABLED:true}
+    register-with-eureka: true
+    fetch-registry: true
+    healthcheck:
+      enabled: true
+  instance:
+    instance-id: ${spring.application.name}:${server.port}
+    prefer-ip-address: false
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    disable-swagger-default-url: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState,ping
+        readiness:
+          include: readinessState,diskSpace,ping
+
+logging:
+  level:
+    com.hireconnect.web: INFO
+
+api-gateway:
+  url: ${API_GATEWAY_URL:http://localhost:8080}

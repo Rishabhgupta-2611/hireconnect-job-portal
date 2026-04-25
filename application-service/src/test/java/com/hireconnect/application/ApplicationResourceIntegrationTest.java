@@ -67,12 +67,12 @@ class ApplicationResourceIntegrationTest {
 
         when(jobServiceClient.getRecruiterIdByJobId(jobId)).thenReturn(recruiterId);
 
-        mockMvc.perform(post("/applications")
+        mockMvc.perform(post("/api/v1/applications")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(candidateId, "candidate@hireconnect.com", "CANDIDATE"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validApplicationRequest(jobId))))
                 .andExpect(status().isCreated())
-                .andExpect(header().string(HttpHeaders.LOCATION, containsString("/applications/")))
+                .andExpect(header().string(HttpHeaders.LOCATION, containsString("/api/v1/applications/")))
                 .andExpect(jsonPath("$.jobId").value(jobId))
                 .andExpect(jsonPath("$.candidateId").value(candidateId.toString()))
                 .andExpect(jsonPath("$.recruiterId").value(recruiterId.toString()))
@@ -90,13 +90,13 @@ class ApplicationResourceIntegrationTest {
 
         String payload = objectMapper.writeValueAsString(validApplicationRequest(jobId));
 
-        mockMvc.perform(post("/applications")
+        mockMvc.perform(post("/api/v1/applications")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(candidateId, "candidate@hireconnect.com", "CANDIDATE"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isCreated());
 
-        mockMvc.perform(post("/applications")
+        mockMvc.perform(post("/api/v1/applications")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(candidateId, "candidate@hireconnect.com", "CANDIDATE"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
@@ -118,7 +118,7 @@ class ApplicationResourceIntegrationTest {
         submit(candidateOne, 202L, "candidate.one@hireconnect.com");
         submit(candidateTwo, 203L, "candidate.two@hireconnect.com");
 
-        mockMvc.perform(get("/applications/me")
+        mockMvc.perform(get("/api/v1/applications/candidate/me")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(candidateOne, "candidate.one@hireconnect.com", "CANDIDATE")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)))
@@ -136,7 +136,7 @@ class ApplicationResourceIntegrationTest {
 
         UUID applicationId = submit(candidateId, jobId, "withdraw@hireconnect.com");
 
-        mockMvc.perform(patch("/applications/{applicationId}/withdraw", applicationId)
+        mockMvc.perform(patch("/api/v1/applications/{applicationId}/withdraw", applicationId)
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(candidateId, "withdraw@hireconnect.com", "CANDIDATE")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.applicationId").value(applicationId.toString()))
@@ -155,15 +155,15 @@ class ApplicationResourceIntegrationTest {
 
         UUID applicationId = submit(candidateId, jobId, "owner@hireconnect.com");
 
-        mockMvc.perform(get("/applications/{applicationId}", applicationId)
+        mockMvc.perform(get("/api/v1/applications/{applicationId}", applicationId)
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(anotherCandidateId, "intruder@hireconnect.com", "CANDIDATE")))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(patch("/applications/{applicationId}/withdraw", applicationId)
+        mockMvc.perform(patch("/api/v1/applications/{applicationId}/withdraw", applicationId)
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(anotherCandidateId, "intruder@hireconnect.com", "CANDIDATE")))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(put("/applications/{applicationId}/status", applicationId)
+        mockMvc.perform(put("/api/v1/applications/{applicationId}/status", applicationId)
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(anotherRecruiterId, "other.recruiter@hireconnect.com", "RECRUITER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("status", "SHORTLISTED"))))
@@ -180,7 +180,7 @@ class ApplicationResourceIntegrationTest {
 
         UUID applicationId = submit(candidateId, jobId, "status@hireconnect.com");
 
-        mockMvc.perform(patch("/applications/{applicationId}/status", applicationId)
+        mockMvc.perform(patch("/api/v1/applications/{applicationId}/status", applicationId)
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(recruiterId, "recruiter@hireconnect.com", "RECRUITER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("status", "SHORTLISTED"))))
@@ -189,7 +189,7 @@ class ApplicationResourceIntegrationTest {
     }
 
     private UUID submit(UUID candidateId, long jobId, String email) throws Exception {
-        String response = mockMvc.perform(post("/applications")
+        String response = mockMvc.perform(post("/api/v1/applications")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(candidateId, email, "CANDIDATE"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validApplicationRequest(jobId))))

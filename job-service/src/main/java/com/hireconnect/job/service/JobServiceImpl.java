@@ -100,7 +100,7 @@ public class JobServiceImpl implements JobService {
     @Transactional
     public JobResponse changeStatus(Long jobId, UUID recruiterId, JobStatus status) {
         if (status == JobStatus.DELETED) {
-            throw new IllegalArgumentException("Use DELETE /jobs/{jobId} to delete a job");
+            throw new IllegalArgumentException("Use DELETE /api/v1/jobs/{jobId} to delete a job");
         }
 
         Job job = findJobById(jobId);

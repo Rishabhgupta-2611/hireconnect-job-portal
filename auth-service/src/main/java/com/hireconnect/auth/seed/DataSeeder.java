@@ -220,7 +220,7 @@ public class DataSeeder {
             HttpEntity<Map<String, Object>> request = new HttpEntity<>(profile, headers);
             
             restTemplate.exchange(
-                gatewayUrl + "/profiles",
+                gatewayUrl + "/api/v1/profiles",
                 HttpMethod.POST,
                 request,
                 Void.class
@@ -344,7 +344,7 @@ public class DataSeeder {
             HttpEntity<Map<String, Object>> request = new HttpEntity<>(job, headers);
             
             restTemplate.exchange(
-                gatewayUrl + "/jobs",
+                gatewayUrl + "/api/v1/jobs",
                 HttpMethod.POST,
                 request,
                 Void.class

@@ -70,12 +70,12 @@ class JobResourceIntegrationTest {
     void createJobTest() throws Exception {
         UUID recruiterId = UUID.randomUUID();
 
-        mockMvc.perform(post("/jobs")
+        mockMvc.perform(post("/api/v1/jobs")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(recruiterId, "RECRUITER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validJobRequest())))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", containsString("/jobs/")))
+                .andExpect(header().string("Location", containsString("/api/v1/jobs/")))
                 .andExpect(jsonPath("$.title").value("Senior Java Developer"))
                 .andExpect(jsonPath("$.salaryMin").value(1200000.0))
                 .andExpect(jsonPath("$.postedBy").value(recruiterId.toString()))
@@ -86,7 +86,7 @@ class JobResourceIntegrationTest {
     void getJobTest() throws Exception {
         Job savedJob = jobRepository.save(job(UUID.randomUUID(), "Senior Java Developer", "TECHNOLOGY", "Bangalore", JobStatus.OPEN));
 
-        mockMvc.perform(get("/jobs/{jobId}", savedJob.getJobId()))
+        mockMvc.perform(get("/api/v1/jobs/{jobId}", savedJob.getJobId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.jobId").value(savedJob.getJobId()))
                 .andExpect(jsonPath("$.title").value("Senior Java Developer"));
@@ -101,7 +101,7 @@ class JobResourceIntegrationTest {
         request.put("title", "Principal Java Developer");
         request.put("company", "HireConnect Labs");
 
-        mockMvc.perform(put("/jobs/{jobId}", savedJob.getJobId())
+        mockMvc.perform(put("/api/v1/jobs/{jobId}", savedJob.getJobId())
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(recruiterId, "RECRUITER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -119,13 +119,13 @@ class JobResourceIntegrationTest {
         Map<String, Object> request = new HashMap<>(validJobRequest());
         request.put("title", "Unauthorized Update");
 
-        mockMvc.perform(put("/jobs/{jobId}", savedJob.getJobId())
+        mockMvc.perform(put("/api/v1/jobs/{jobId}", savedJob.getJobId())
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(anotherRecruiterId, "RECRUITER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(delete("/jobs/{jobId}", savedJob.getJobId())
+        mockMvc.perform(delete("/api/v1/jobs/{jobId}", savedJob.getJobId())
                         .header(HttpHeaders.AUTHORIZATION, bearerToken(anotherRecruiterId, "RECRUITER")))
                 .andExpect(status().isForbidden());
     }
@@ -136,7 +136,7 @@ class JobResourceIntegrationTest {
         jobRepository.save(job(UUID.randomUUID(), "UX Designer", "DESIGN", "Mumbai", JobStatus.OPEN));
         jobRepository.save(job(UUID.randomUUID(), "Backend Engineer", "TECHNOLOGY", "Bangalore", JobStatus.CLOSED));
 
-        mockMvc.perform(get("/jobs")
+        mockMvc.perform(get("/api/v1/jobs")
                         .param("category", "technology")
                         .param("location", "bangalore")
                         .param("salaryMin", "1000000")

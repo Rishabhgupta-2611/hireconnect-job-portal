@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/fragments :: head(${pageTitle})}"></head>
+<body>
+<div class="dashboard-shell">
+    <div class="dashboard-layout">
+        <aside th:replace="~{common/fragments :: adminNav('users')}"></aside>
+
+        <main class="dashboard-main">
+            <div class="page-title">
+                <div>
+                    <h1>Manage Users</h1>
+                    <p>Review users from auth-service and their profile details where available.</p>
+                </div>
+            </div>
+
+            <div th:if="${param.suspended}" class="alert warning">User suspended successfully.</div>
+
+            <section class="table-card">
+                <div class="empty-state" th:if="${#lists.isEmpty(users)}">No users available.</div>
+                <table th:if="${!#lists.isEmpty(users)}">
+                    <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Company</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="user : ${users}">
+                        <td th:text="${user.fullName} ?: 'Unnamed user'">User</td>
+                        <td th:text="${user.email} ?: 'Email unavailable'">Email</td>
+                        <td th:text="${user.role}">CANDIDATE</td>
+                        <td th:text="${user.companyName} ?: 'N/A'">Company</td>
+                        <td th:text="${user.location} ?: 'N/A'">Location</td>
+                        <td><span class="badge" th:text="${user.status}">ACTIVE</span></td>
+                        <td>
+                            <form th:if="${user.active}" th:action="@{/admin/users/{userId}/suspend(userId=${user.userId})}" method="post">
+                                <button type="submit" class="button-danger">Suspend</button>
+                            </form>
+                            <span class="muted" th:if="${!user.active}">Already inactive</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+</div>
+</body>
+</html>

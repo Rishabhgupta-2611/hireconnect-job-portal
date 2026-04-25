@@ -21,3 +21,6 @@ out/
 
 docker/postgres/data/
 docker/**/data/
+
+# Local reference docs (keep out of GitHub)
+Job Portal App Case Study - Java (1) (1).pdf

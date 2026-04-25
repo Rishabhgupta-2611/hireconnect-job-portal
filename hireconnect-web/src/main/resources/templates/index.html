@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{common/fragments :: head(${pageTitle})}"></head>
+<body>
+<div class="landing-shell">
+    <div th:replace="~{common/fragments :: topbar}"></div>
+
+    <main class="hero">
+        <section class="hero-grid">
+            <div class="hero-card stack">
+                <span class="badge">Website-Controller (MVC Layer)</span>
+                <div>
+                    <h1>One MVC workspace for candidates, recruiters, and platform admins.</h1>
+                    <p>
+                        HireConnect brings search, applications, interviews, subscriptions, analytics, and
+                        administration into one Spring MVC and Thymeleaf experience.
+                    </p>
+                </div>
+                <div class="page-actions" sec:authorize="!isAuthenticated()">
+                    <a th:href="@{/register}" class="button">Create Account</a>
+                    <a th:href="@{/login}" class="button-secondary">Sign In</a>
+                </div>
+                <div class="page-actions" sec:authorize="hasRole('CANDIDATE')">
+                    <a th:href="@{/candidate/dashboard}" class="button">Go to Candidate Dashboard</a>
+                    <a th:href="@{/candidate/jobs}" class="button-secondary">Browse Jobs</a>
+                </div>
+                <div class="page-actions" sec:authorize="hasRole('RECRUITER')">
+                    <a th:href="@{/recruiter/dashboard}" class="button">Open Recruiter Dashboard</a>
+                    <a th:href="@{/recruiter/jobs/new}" class="button-secondary">Post a Job</a>
+                </div>
+                <div class="page-actions" sec:authorize="hasRole('ADMIN')">
+                    <a th:href="@{/admin/dashboard}" class="button">Open Admin Dashboard</a>
+                    <a th:href="@{/admin/report/export}" class="button-secondary">Export Report</a>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span class="stat-label">Featured openings</span>
+                        <span class="stat-value" th:text="${#lists.size(featuredJobs)}">0</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Candidate workflows</span>
+                        <span class="stat-value">6+</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Recruiter workflows</span>
+                        <span class="stat-value">10</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Admin workflows</span>
+                        <span class="stat-value">8</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="section-heading">Featured Jobs</h2>
+                <div class="empty-state" th:if="${#lists.isEmpty(featuredJobs)}">
+                    No jobs are available yet. As soon as the job service has data, they will appear here.
+                </div>
+                <div class="list" th:if="${!#lists.isEmpty(featuredJobs)}">
+                    <article class="list-item" th:each="job : ${featuredJobs}">
+                        <div class="inline-actions">
+                            <span class="badge" th:text="${job.type}">FULL_TIME</span>
+                            <span class="badge success" th:text="${job.status}">OPEN</span>
+                        </div>
+                        <h3 th:text="${job.title}">Backend Engineer</h3>
+                        <p class="muted">
+                            <span th:text="${job.company} ?: 'Confidential company'">HireConnect</span>
+                            <span> · </span>
+                            <span th:text="${job.location}">Bengaluru</span>
+                        </p>
+                        <p class="muted" th:text="${job.category}">Engineering</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+</body>
+</html>

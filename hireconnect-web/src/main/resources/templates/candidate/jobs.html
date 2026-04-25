@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/fragments :: head(${pageTitle})}"></head>
+<body>
+<div class="dashboard-shell">
+    <div class="dashboard-layout">
+        <aside th:replace="~{common/fragments :: candidateNav('jobs')}"></aside>
+
+        <main class="dashboard-main">
+            <div class="page-title">
+                <div>
+                    <h1>Search Jobs</h1>
+                    <p>Browse open roles from the job service and apply directly from the MVC layer.</p>
+                </div>
+            </div>
+
+            <div th:if="${param.bookmarked}" class="alert success">The job was added to your bookmarks.</div>
+
+            <section class="card">
+                <form th:action="@{/candidate/jobs}" method="get" class="field-grid">
+                    <label class="field">
+                        <span>Title</span>
+                        <input type="text" name="title" th:value="${titleFilter}" placeholder="Backend Engineer">
+                    </label>
+                    <label class="field">
+                        <span>Category</span>
+                        <input type="text" name="category" th:value="${categoryFilter}" placeholder="Engineering">
+                    </label>
+                    <label class="field">
+                        <span>Location</span>
+                        <input type="text" name="location" th:value="${locationFilter}" placeholder="Bengaluru">
+                    </label>
+                    <div class="page-actions">
+                        <button type="submit" class="button">Search</button>
+                        <a th:href="@{/candidate/jobs}" class="button-secondary">Reset</a>
+                    </div>
+                </form>
+            </section>
+
+            <section class="split-grid">
+                <article class="card">
+                    <h2 class="section-heading">Matching Jobs</h2>
+                    <div class="empty-state" th:if="${#lists.isEmpty(jobs)}">No jobs matched the current search filters.</div>
+                    <div class="list" th:if="${!#lists.isEmpty(jobs)}">
+                        <article class="list-item" th:each="job : ${jobs}">
+                            <div class="inline-actions">
+                                <span class="badge" th:text="${job.type}">FULL_TIME</span>
+                                <span class="badge success" th:text="${job.status}">OPEN</span>
+                            </div>
+                            <h3 th:text="${job.title}">Software Engineer</h3>
+                            <p class="muted">
+                                <span th:text="${job.company} ?: 'Company not available'">Company</span>
+                                <span> · </span>
+                                <span th:text="${job.location} ?: 'Location not available'">Location</span>
+                            </p>
+                            <p class="muted" th:text="${job.category}">Engineering</p>
+                            <div class="page-actions">
+                                <a class="button-secondary"
+                                   th:href="@{/candidate/jobs(selectedJobId=${job.jobId}, title=${titleFilter}, category=${categoryFilter}, location=${locationFilter})}">
+                                    View Details
+                                </a>
+                            </div>
+                        </article>
+                    </div>
+                </article>
+
+                <article class="card">
+                    <h2 class="section-heading">Selected Job</h2>
+                    <div class="empty-state" th:if="${selectedJob == null}">
+                        Select a job from the list to view details and apply.
+                    </div>
+                    <div class="stack" th:if="${selectedJob != null}">
+                        <div>
+                            <div class="inline-actions">
+                                <span class="badge" th:text="${selectedJob.type}">FULL_TIME</span>
+                                <span class="badge success" th:text="${selectedJob.status}">OPEN</span>
+                            </div>
+                            <h3 th:text="${selectedJob.title}">Software Engineer</h3>
+                            <p class="muted">
+                                <span th:text="${selectedJob.company} ?: 'Company not available'">Company</span>
+                                <span> · </span>
+                                <span th:text="${selectedJob.location} ?: 'Location not available'">Location</span>
+                            </p>
+                            <p class="muted" th:text="${selectedJob.description}">Description</p>
+                        </div>
+
+                        <div class="detail-grid">
+                            <div class="detail-row">
+                                <span class="muted">Category</span>
+                                <span class="value" th:text="${selectedJob.category} ?: 'Not available'">Engineering</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="muted">Experience required</span>
+                                <span class="value" th:text="${selectedJob.experienceRequired} ?: 0">0</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="muted">Salary range</span>
+                                <span class="value" th:text="${selectedJob.minSalary + ' - ' + selectedJob.maxSalary}">0 - 0</span>
+                            </div>
+                        </div>
+
+                        <div class="surface" th:if="${!#lists.isEmpty(selectedJob.skills)}">
+                            <span class="muted">Skills</span>
+                            <div class="inline-actions" style="margin-top: 0.6rem;">
+                                <span class="chip" th:each="skill : ${selectedJob.skills}" th:text="${skill}">Java</span>
+                            </div>
+                        </div>
+
+                        <div class="page-actions">
+                            <form th:action="@{/candidate/jobs/{jobId}/bookmark(jobId=${selectedJob.jobId})}" method="post">
+                                <button type="submit" class="button-secondary">Bookmark Job</button>
+                            </form>
+                        </div>
+
+                        <form th:action="@{/candidate/jobs/{jobId}/apply(jobId=${selectedJob.jobId})}"
+                              th:object="${applicationRequest}"
+                              method="post"
+                              class="stack">
+                            <input type="hidden" th:field="*{jobId}">
+
+                            <label class="field">
+                                <span>Resume URL</span>
+                                <input type="url" th:field="*{resumeUrl}" placeholder="https://example.com/resume.pdf">
+                                <small class="error-text" th:if="${#fields.hasErrors('resumeUrl')}" th:errors="*{resumeUrl}">Invalid resume URL</small>
+                            </label>
+
+                            <label class="field">
+                                <span>Cover letter</span>
+                                <textarea th:field="*{coverLetter}" placeholder="Share why this role fits your goals."></textarea>
+                                <small class="error-text" th:if="${#fields.hasErrors('coverLetter')}" th:errors="*{coverLetter}">Invalid cover letter</small>
+                            </label>
+
+                            <div th:if="${#fields.hasGlobalErrors()}" class="alert danger" th:each="error : ${#fields.globalErrors()}" th:text="${error}">Application failed.</div>
+                            <button type="submit" class="button">Apply for Job</button>
+                        </form>
+                    </div>
+                </article>
+            </section>
+        </main>
+    </div>
+</div>
+</body>
+</html>

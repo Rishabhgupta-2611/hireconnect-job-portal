@@ -43,7 +43,7 @@ class ApiGatewayApplicationTests {
 
 	@Test
 	void authRoutesArePublicAtGatewaySecurityLayer() {
-		ServletException exception = assertThrows(ServletException.class, () -> mockMvc.perform(post("/auth/login")));
+		ServletException exception = assertThrows(ServletException.class, () -> mockMvc.perform(post("/api/v1/auth/login")));
 		HttpServerErrorException cause = assertInstanceOf(HttpServerErrorException.class, exception.getCause());
 
 		assertEquals(HttpStatus.SERVICE_UNAVAILABLE, cause.getStatusCode());
@@ -51,16 +51,16 @@ class ApiGatewayApplicationTests {
 
 	@Test
 	void protectedRoutesRequireBearerToken() throws Exception {
-		mockMvc.perform(get("/notifications"))
+		mockMvc.perform(get("/api/v1/notifications"))
 				.andExpect(status().isUnauthorized());
 	}
 
 	@Test
 	void corsPreflightIsAllowedForFrontendOrigins() throws Exception {
-		mockMvc.perform(options("/notifications")
-						.header("Origin", "http://localhost:5173")
+		mockMvc.perform(options("/api/v1/notifications")
+						.header("Origin", "http://localhost:4200")
 						.header("Access-Control-Request-Method", "GET"))
 				.andExpect(status().isOk())
-				.andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"));
+				.andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:4200"));
 	}
 }

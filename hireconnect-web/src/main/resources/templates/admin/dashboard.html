@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/fragments :: head(${pageTitle})}"></head>
+<body>
+<div class="dashboard-shell">
+    <div class="dashboard-layout">
+        <aside th:replace="~{common/fragments :: adminNav('dashboard')}"></aside>
+
+        <main class="dashboard-main">
+            <div class="page-title">
+                <div>
+                    <h1>Admin Dashboard</h1>
+                    <p>Monitor platform users, jobs, subscriptions, and analytics from one console.</p>
+                </div>
+                <div class="page-actions">
+                    <a th:href="@{/admin/report/export}" class="button">Export Platform Report</a>
+                </div>
+            </div>
+
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">Total users</span>
+                    <span class="stat-value" th:text="${totalUsers}">0</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Candidates</span>
+                    <span class="stat-value" th:text="${totalCandidates}">0</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Recruiters</span>
+                    <span class="stat-value" th:text="${totalRecruiters}">0</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Jobs</span>
+                    <span class="stat-value" th:text="${totalJobs}">0</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Active subscriptions</span>
+                    <span class="stat-value" th:text="${activeSubscriptions}">0</span>
+                </div>
+            </section>
+
+            <section class="cards-grid">
+                <article class="card">
+                    <h2 class="section-heading">Platform Analytics</h2>
+                    <div class="detail-grid">
+                        <div class="detail-row">
+                            <span class="muted">Total jobs</span>
+                            <span class="value" th:text="${analytics.totalJobs} ?: 0">0</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="muted">Open jobs</span>
+                            <span class="value" th:text="${analytics.openJobs} ?: 0">0</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="muted">Applications</span>
+                            <span class="value" th:text="${analytics.totalApplications} ?: 0">0</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="muted">Generated at</span>
+                            <span class="value" th:text="${analytics.generatedAt != null ? #temporals.format(analytics.generatedAt, 'dd MMM yyyy, hh:mm a') : 'Not available'}">Date</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card">
+                    <h2 class="section-heading">Quick Links</h2>
+                    <div class="page-actions">
+                        <a th:href="@{/admin/users}" class="button-secondary">Manage Users</a>
+                        <a th:href="@{/admin/jobs}" class="button-secondary">View Jobs</a>
+                        <a th:href="@{/admin/subscriptions}" class="button-secondary">Subscriptions</a>
+                        <a th:href="@{/admin/invoices}" class="button-secondary">Invoices</a>
+                    </div>
+                </article>
+            </section>
+
+            <section class="table-card">
+                <h2 class="section-heading">Recent Users</h2>
+                <div class="empty-state" th:if="${#lists.isEmpty(users)}">No users available.</div>
+                <table th:if="${!#lists.isEmpty(users)}">
+                    <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="user : ${users}">
+                        <td th:text="${user.fullName} ?: 'Unnamed user'">User</td>
+                        <td th:text="${user.email} ?: 'Email unavailable'">Email</td>
+                        <td th:text="${user.role}">CANDIDATE</td>
+                        <td><span class="badge" th:text="${user.status}">ACTIVE</span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+</div>
+</body>
+</html>

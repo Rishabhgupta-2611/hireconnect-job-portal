@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/analytics")
+@RequestMapping("/api/v1/analytics")
 @RequiredArgsConstructor
 @Validated
 public class AnalyticsResource {
@@ -36,7 +36,7 @@ public class AnalyticsResource {
         );
     }
 
-    @GetMapping({"/recruiter/{recruiterId}", "/recruiter/{recruiterId}/dashboard"})
+    @GetMapping("/recruiter/{recruiterId}")
     @PreAuthorize("hasRole('RECRUITER')")
     public ResponseEntity<AnalyticsSummary> getRecruiterDashboard(
             Authentication authentication,
@@ -49,7 +49,7 @@ public class AnalyticsResource {
         );
     }
 
-    @GetMapping({"/jobs/{jobId}", "/job/{jobId}"})
+    @GetMapping("/jobs/{jobId}")
     @PreAuthorize("hasRole('RECRUITER')")
     public ResponseEntity<JobAnalyticsResponse> getJobAnalytics(
             Authentication authentication,
@@ -62,7 +62,7 @@ public class AnalyticsResource {
         );
     }
 
-    @GetMapping({"/admin", "/platform/summary"})
+    @GetMapping("/admin")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<AnalyticsSummary> getPlatformSummary(Authentication authentication) {
         return ResponseEntity.ok(

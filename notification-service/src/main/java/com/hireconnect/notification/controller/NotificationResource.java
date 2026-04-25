@@ -7,6 +7,7 @@ import com.hireconnect.notification.dto.NotificationRequest;
 import com.hireconnect.notification.dto.NotificationResponse;
 import com.hireconnect.notification.dto.NotificationStatusUpdateRequest;
 import com.hireconnect.notification.service.NotificationService;
+import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
@@ -30,7 +31,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/notifications")
+@RequestMapping("/api/v1/notifications")
 @Validated
 public class NotificationResource {
 
@@ -42,6 +43,7 @@ public class NotificationResource {
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
+    @Hidden
     @Operation(summary = "Create a notification", operationId = "createNotification")
     public ResponseEntity<NotificationResponse> createNotification(
             @Parameter(hidden = true) Authentication authentication,
@@ -59,6 +61,7 @@ public class NotificationResource {
     }
 
     @PostMapping("/email")
+    @Hidden
     @Operation(summary = "Send an email notification", operationId = "sendEmailNotification")
     public ResponseEntity<EmailDeliveryResponse> sendEmail(@Valid @RequestBody EmailRequest request) {
         EmailDeliveryResponse response = notificationService.sendEmailAlert(request);
@@ -94,6 +97,7 @@ public class NotificationResource {
 
     @GetMapping("/user/{userId}")
     @PreAuthorize("hasRole('ADMIN')")
+    @Hidden
     @Operation(summary = "Get notifications for a specific user", operationId = "getNotificationsByUser")
     public ResponseEntity<List<NotificationResponse>> getNotificationsByUser(
             @Parameter(hidden = true) Authentication authentication,
@@ -117,6 +121,7 @@ public class NotificationResource {
 
     @PatchMapping("/{notificationId}/status")
     @PreAuthorize("hasRole('ADMIN')")
+    @Hidden
     @Operation(summary = "Update notification delivery status", operationId = "updateNotificationStatus")
     public ResponseEntity<NotificationResponse> updateStatus(
             @Parameter(hidden = true) Authentication authentication,
@@ -130,6 +135,7 @@ public class NotificationResource {
 
     @PostMapping("/{notificationId}/retry")
     @PreAuthorize("hasRole('ADMIN')")
+    @Hidden
     @Operation(summary = "Retry a failed or skipped notification", operationId = "retryNotification")
     public ResponseEntity<NotificationResponse> retryNotification(
             @Parameter(hidden = true) Authentication authentication,

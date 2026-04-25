@@ -72,7 +72,7 @@ class AnalyticsResourceIntegrationTests {
                 application(102L, ApplicationStatusValue.REJECTED, LocalDateTime.of(2026, 4, 6, 10, 0), LocalDateTime.of(2026, 4, 8, 10, 0))
         ));
 
-        mockMvc.perform(get("/analytics/recruiter/{recruiterId}", RECRUITER_ID)
+        mockMvc.perform(get("/api/v1/analytics/recruiter/{recruiterId}", RECRUITER_ID)
                         .with(authentication(recruiterAuthentication(RECRUITER_ID))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.recruiterId").value(RECRUITER_ID.toString()))
@@ -100,7 +100,7 @@ class AnalyticsResourceIntegrationTests {
                 application(201L, ApplicationStatusValue.OFFERED, LocalDateTime.of(2026, 4, 18, 15, 0), LocalDateTime.of(2026, 4, 20, 15, 0))
         ));
 
-        mockMvc.perform(get("/analytics/recruiter/{recruiterId}", RECRUITER_ID)
+        mockMvc.perform(get("/api/v1/analytics/recruiter/{recruiterId}", RECRUITER_ID)
                         .param("from", "2026-04-10")
                         .param("to", "2026-04-15")
                         .with(authentication(recruiterAuthentication(RECRUITER_ID))))
@@ -115,7 +115,7 @@ class AnalyticsResourceIntegrationTests {
 
     @Test
     void rejectsInvalidDateRange() throws Exception {
-        mockMvc.perform(get("/analytics/recruiter/{recruiterId}", RECRUITER_ID)
+        mockMvc.perform(get("/api/v1/analytics/recruiter/{recruiterId}", RECRUITER_ID)
                         .param("from", "2026-04-20")
                         .param("to", "2026-04-10")
                         .with(authentication(recruiterAuthentication(RECRUITER_ID))))
@@ -125,7 +125,7 @@ class AnalyticsResourceIntegrationTests {
 
     @Test
     void rejectsRecruiterAccessToAnotherRecruiterDashboard() throws Exception {
-        mockMvc.perform(get("/analytics/recruiter/{recruiterId}", OTHER_RECRUITER_ID)
+        mockMvc.perform(get("/api/v1/analytics/recruiter/{recruiterId}", OTHER_RECRUITER_ID)
                         .with(authentication(recruiterAuthentication(RECRUITER_ID))))
                 .andExpect(status().isForbidden());
     }
@@ -141,7 +141,7 @@ class AnalyticsResourceIntegrationTests {
                 application(301L, ApplicationStatusValue.OFFERED, LocalDateTime.of(2026, 4, 8, 9, 0), LocalDateTime.of(2026, 4, 12, 9, 0))
         ));
 
-        mockMvc.perform(get("/analytics/jobs/{jobId}", 301L)
+        mockMvc.perform(get("/api/v1/analytics/jobs/{jobId}", 301L)
                         .with(authentication(recruiterAuthentication(RECRUITER_ID)))
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
@@ -171,7 +171,7 @@ class AnalyticsResourceIntegrationTests {
                 application(999L, ApplicationStatusValue.REJECTED, LocalDateTime.of(2026, 4, 7, 10, 0), LocalDateTime.of(2026, 4, 9, 10, 0))
         ));
 
-        mockMvc.perform(get("/analytics/admin")
+        mockMvc.perform(get("/api/v1/analytics/admin")
                         .with(authentication(adminAuthentication())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalJobs").value(4))

@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/invoices")
+@RequestMapping("/api/v1/invoices")
 @RequiredArgsConstructor
 public class InvoiceResource {
 

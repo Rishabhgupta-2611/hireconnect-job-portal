@@ -15,7 +15,7 @@ public class UserCreatedConsumer {
     @RabbitListener(queues = RabbitMQConfig.USER_CREATED_QUEUE)
     public void consume(UserCreatedEvent event) {
         log.info(
-                "Received UserCreatedEvent for userId={} role={}; profile-service now requires explicit profile creation via POST /profiles",
+                "Received UserCreatedEvent for userId={} role={}; profile-service now requires explicit profile creation via POST /api/v1/profiles",
                 event.getUserId(),
                 event.getRole()
         );

@@ -39,7 +39,7 @@ public class SecurityConfig {
                                 "/actuator/health/**",
                                 "/actuator/info"
                         ).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/subscriptions/plans").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/subscriptions/plans").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(

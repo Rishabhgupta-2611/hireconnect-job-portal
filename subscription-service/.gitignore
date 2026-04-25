@@ -1,4 +1,7 @@
 HELP.md
+.gitattributes
+**/application-local.yml
+**/application-docker.yml
 target/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/

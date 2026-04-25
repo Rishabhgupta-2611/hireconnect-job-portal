@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/applications")
+@RequestMapping("/api/v1/applications")
 @RequiredArgsConstructor
 @Validated
 public class ApplicationResource {
@@ -54,7 +54,7 @@ public class ApplicationResource {
         return ResponseEntity.ok(applicationService.getAllApplications());
     }
 
-    @GetMapping({"/me", "/candidate/me"})
+    @GetMapping("/candidate/me")
     @PreAuthorize("hasRole('CANDIDATE')")
     public ResponseEntity<List<ApplicationResponse>> getMyApplications(Authentication authentication) {
         return ResponseEntity.ok(applicationService.getOwnApplications(currentUser(authentication)));

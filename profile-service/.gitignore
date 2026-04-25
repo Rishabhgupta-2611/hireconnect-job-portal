@@ -2,8 +2,8 @@
 .env.*
 !.env.example
 .gitattributes
-src/main/resources/application-local.yml
-src/main/resources/application-docker.yml
+**/application-local.yml
+**/application-docker.yml
 
 target/
 build/

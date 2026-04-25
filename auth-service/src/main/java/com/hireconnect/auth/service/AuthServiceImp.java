@@ -120,6 +120,15 @@ public class AuthServiceImp implements AuthService {
                 "LOGGED_OUT",
                 remainingValidity
         );
+        
+        try {
+            String userIdStr = jwtService.extractUserId(token);
+            if (userIdStr != null && !userIdStr.isEmpty()) {
+                refreshTokenService.deleteByUserId(UUID.fromString(userIdStr));
+            }
+        } catch (Exception e) {
+            log.warn("Could not delete refresh token during logout: {}", e.getMessage());
+        }
     }
 
     @Override

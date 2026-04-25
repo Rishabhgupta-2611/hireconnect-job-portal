@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/fragments :: head(${pageTitle})}"></head>
+<body>
+<div class="dashboard-shell">
+    <div class="dashboard-layout">
+        <aside th:replace="~{common/fragments :: recruiterNav('jobs')}"></aside>
+
+        <main class="dashboard-main">
+            <div class="page-title">
+                <div>
+                    <h1>Edit Job</h1>
+                    <p>Update the job details without changing ownership or lifecycle rules.</p>
+                </div>
+            </div>
+
+            <section class="card">
+                <form th:action="@{/recruiter/jobs/{jobId}/edit(jobId=${job.jobId})}" th:object="${job}" method="post" class="stack">
+                    <div class="field-grid">
+                        <label class="field">
+                            <span>Title</span>
+                            <input type="text" th:field="*{title}" placeholder="Senior Java Developer">
+                            <small class="error-text" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">Required</small>
+                        </label>
+                        <label class="field">
+                            <span>Category</span>
+                            <input type="text" th:field="*{category}" placeholder="Engineering">
+                            <small class="error-text" th:if="${#fields.hasErrors('category')}" th:errors="*{category}">Required</small>
+                        </label>
+                    </div>
+
+                    <div class="field-grid">
+                        <label class="field">
+                            <span>Job type</span>
+                            <select th:field="*{type}">
+                                <option th:each="jobType : ${jobTypes}" th:value="${jobType}" th:text="${jobType}">FULL_TIME</option>
+                            </select>
+                            <small class="error-text" th:if="${#fields.hasErrors('type')}" th:errors="*{type}">Required</small>
+                        </label>
+                        <label class="field">
+                            <span>Location</span>
+                            <input type="text" th:field="*{location}" placeholder="Bengaluru / Hybrid">
+                            <small class="error-text" th:if="${#fields.hasErrors('location')}" th:errors="*{location}">Required</small>
+                        </label>
+                    </div>
+
+                    <div class="field-grid">
+                        <label class="field">
+                            <span>Minimum salary</span>
+                            <input type="number" step="0.01" min="0" th:field="*{minSalary}" placeholder="800000">
+                            <small class="error-text" th:if="${#fields.hasErrors('minSalary')}" th:errors="*{minSalary}">Required</small>
+                        </label>
+                        <label class="field">
+                            <span>Maximum salary</span>
+                            <input type="number" step="0.01" min="0" th:field="*{maxSalary}" placeholder="1400000">
+                            <small class="error-text" th:if="${#fields.hasErrors('maxSalary')}" th:errors="*{maxSalary}">Required</small>
+                        </label>
+                    </div>
+
+                    <div class="field-grid">
+                        <label class="field">
+                            <span>Experience required</span>
+                            <input type="number" min="0" th:field="*{experienceRequired}" placeholder="3">
+                            <small class="error-text" th:if="${#fields.hasErrors('experienceRequired')}" th:errors="*{experienceRequired}">Required</small>
+                        </label>
+                        <label class="field">
+                            <span>Company</span>
+                            <input type="text" th:field="*{company}" placeholder="HireConnect">
+                            <small class="error-text" th:if="${#fields.hasErrors('company')}" th:errors="*{company}">Invalid company</small>
+                        </label>
+                    </div>
+
+                    <label class="field">
+                        <span>Skills</span>
+                        <input type="text" name="skills" th:value="${job.skills != null ? #strings.listJoin(job.skills, ', ') : ''}" placeholder="Java, Spring Boot, SQL">
+                        <small class="help-text">Enter skills as a comma-separated list.</small>
+                    </label>
+
+                    <label class="field">
+                        <span>Description</span>
+                        <textarea th:field="*{description}" placeholder="Describe the role, expectations, and benefits."></textarea>
+                        <small class="error-text" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">Required</small>
+                    </label>
+
+                    <div th:if="${#fields.hasGlobalErrors()}" class="alert danger" th:each="error : ${#fields.globalErrors()}" th:text="${error}">Unable to update job.</div>
+
+                    <div class="page-actions">
+                        <button type="submit" class="button">Save Changes</button>
+                        <a th:href="@{/recruiter/jobs}" class="button-secondary">Back to Jobs</a>
+                    </div>
+                </form>
+            </section>
+        </main>
+    </div>
+</div>
+</body>
+</html>
