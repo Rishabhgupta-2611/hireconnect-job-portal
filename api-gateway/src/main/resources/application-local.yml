@@ -1,0 +1,16 @@
+server:
+  port: 8080
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    hostname: localhost
+
+jwt:
+  secret: u7K9vX2qP8sL3mN5zR1bW4hT6yQ0cD9fJkL8pA2sE5gH7uV3nM1xC6zB4wY9tF0r
+
+app:
+  cors:
+    allowed-origin-patterns: http://localhost,http://localhost:*,http://127.0.0.1,http://127.0.0.1:*

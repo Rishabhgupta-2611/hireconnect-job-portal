@@ -1,0 +1,26 @@
+.env
+.env.*
+!.env.example
+
+.metadata/
+.idea/
+.vscode/
+
+target/
+build/
+out/
+.mvn/wrapper/maven-wrapper.jar
+.m2/
+.m2-profile-service/
+.m2-api/
+.m2-discovery/
+.m2-wrapper/
+
+*.log
+*.tmp
+
+docker/postgres/data/
+docker/**/data/
+
+# Local reference docs (keep out of GitHub)
+Job Portal App Case Study - Java (1) (1).pdf
