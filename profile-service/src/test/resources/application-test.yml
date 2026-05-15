@@ -1,0 +1,45 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:profiledb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+      direct:
+        auto-startup: false
+  cloud:
+    compatibility-verifier:
+      enabled: false
+
+eureka:
+  client:
+    enabled: false
+
+management:
+  health:
+    redis:
+      enabled: false
+    rabbit:
+      enabled: false
+
+jwt:
+  secret: test-secret-key-test-secret-key-12345
+  expiration: 3600000
+
+app:
+  seed:
+    enabled: false
+  storage:
+    upload-dir: target/test-uploads
+
+job-service:
+  url: http://localhost:8083
