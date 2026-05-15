@@ -5,6 +5,7 @@ import com.hireconnect.analytics.dto.AnalyticsFilterRequest;
 import com.hireconnect.analytics.dto.AnalyticsSummary;
 import com.hireconnect.analytics.dto.JobAnalyticsResponse;
 
+import java.util.List;
 import java.util.UUID;
 
 public interface AnalyticsService {
@@ -22,4 +23,10 @@ public interface AnalyticsService {
     );
 
     AnalyticsSummary getPlatformSummary(AuthenticatedUser currentUser);
+
+    List<JobAnalyticsResponse> getRecruiterJobAnalyticsList(
+            AuthenticatedUser currentUser,
+            UUID recruiterId,
+            AnalyticsFilterRequest filterRequest
+    );
 }

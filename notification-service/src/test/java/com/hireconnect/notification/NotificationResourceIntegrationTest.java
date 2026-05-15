@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -117,6 +118,19 @@ class NotificationResourceIntegrationTest {
     }
 
     @Test
+    void getUnreadCountTest() throws Exception {
+        UUID userId = UUID.randomUUID();
+
+        createNotification(userId, "Unread 1");
+        createNotification(userId, "Unread 2");
+
+        mockMvc.perform(get("/api/v1/notifications/me/unread-count")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken(userId, "candidate@hireconnect.com", "CANDIDATE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").value(2));
+    }
+
+    @Test
     void markReadAndStatusUpdateTest() throws Exception {
         UUID userId = UUID.randomUUID();
         UUID notificationId = createNotification(userId, "Read Me");
@@ -152,6 +166,48 @@ class NotificationResourceIntegrationTest {
     }
 
     @Test
+    void markAllAsReadTest() throws Exception {
+        UUID userId = UUID.randomUUID();
+
+        createNotification(userId, "Notif 1");
+        createNotification(userId, "Notif 2");
+
+        mockMvc.perform(patch("/api/v1/notifications/read-all")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken(userId, "candidate@hireconnect.com", "CANDIDATE")))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/v1/notifications/me/unread-count")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken(userId, "candidate@hireconnect.com", "CANDIDATE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").value(0));
+    }
+
+    @Test
+    void deleteNotificationTest() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID notificationId = createNotification(userId, "Delete Me");
+
+        mockMvc.perform(delete("/api/v1/notifications/{notificationId}", notificationId)
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken(userId, "candidate@hireconnect.com", "CANDIDATE")))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/v1/notifications/{notificationId}", notificationId)
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken(userId, "candidate@hireconnect.com", "CANDIDATE")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deleteOtherUserNotificationDeniedTest() throws Exception {
+        UUID ownerId = UUID.randomUUID();
+        UUID intruderId = UUID.randomUUID();
+        UUID notificationId = createNotification(ownerId, "Private Alert");
+
+        mockMvc.perform(delete("/api/v1/notifications/{notificationId}", notificationId)
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken(intruderId, "intruder@hireconnect.com", "CANDIDATE")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void denyForeignAccessTest() throws Exception {
         UUID ownerId = UUID.randomUUID();
         UUID intruderId = UUID.randomUUID();
@@ -173,6 +229,27 @@ class NotificationResourceIntegrationTest {
     }
 
     @Test
+    void adminGetNotificationsByUserTest() throws Exception {
+        UUID userId = UUID.randomUUID();
+        createNotification(userId, "Admin View Alert");
+
+        mockMvc.perform(get("/api/v1/notifications/user/{userId}", userId)
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken(UUID.randomUUID(), "admin@hireconnect.com", "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].title").value("Admin View Alert"));
+    }
+
+    @Test
+    void nonAdminCannotAccessAdminEndpointsTest() throws Exception {
+        UUID userId = UUID.randomUUID();
+
+        mockMvc.perform(get("/api/v1/notifications/user/{userId}", userId)
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken(userId, "candidate@hireconnect.com", "CANDIDATE")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void eventConsumerTest() {
         UUID candidateId = UUID.randomUUID();
         UUID recruiterId = UUID.randomUUID();
@@ -189,6 +266,7 @@ class NotificationResourceIntegrationTest {
         notificationConsumer.consumeInterviewEvent(
                 Map.of(
                         "candidateId", candidateId.toString(),
+                        "recruiterId", recruiterId.toString(),
                         "message", "Interview scheduled for tomorrow at 10:00 AM."
                 ),
                 "interview.scheduled"
@@ -198,6 +276,147 @@ class NotificationResourceIntegrationTest {
                 .hasSize(2)
                 .extracting(notification -> notification.getTitle())
                 .containsExactlyInAnyOrder("New Application Submitted", "Interview Scheduled");
+    }
+
+    @Test
+    void interviewConfirmedEventTest() {
+        UUID candidateId = UUID.randomUUID();
+        UUID recruiterId = UUID.randomUUID();
+
+        notificationConsumer.consumeInterviewEvent(
+                Map.of(
+                        "candidateId", candidateId.toString(),
+                        "recruiterId", recruiterId.toString(),
+                        "message", "Interview confirmed"
+                ),
+                "interview.confirmed"
+        );
+
+        // Confirmed events notify both candidate and recruiter
+        org.assertj.core.api.Assertions.assertThat(notificationRepository.findAll())
+                .hasSize(2)
+                .extracting(notification -> notification.getTitle())
+                .containsOnly("Interview Confirmed");
+    }
+
+    @Test
+    void interviewCancelledEventTest() {
+        UUID candidateId = UUID.randomUUID();
+        UUID recruiterId = UUID.randomUUID();
+
+        notificationConsumer.consumeInterviewEvent(
+                Map.of(
+                        "candidateId", candidateId.toString(),
+                        "recruiterId", recruiterId.toString(),
+                        "message", "Interview cancelled"
+                ),
+                "interview.cancelled"
+        );
+
+        org.assertj.core.api.Assertions.assertThat(notificationRepository.findAll())
+                .hasSize(2)
+                .extracting(notification -> notification.getTitle())
+                .containsOnly("Interview Cancelled");
+    }
+
+    @Test
+    void retryNotificationTest() throws Exception {
+        UUID userId = UUID.randomUUID();
+
+        String emailResponse = mockMvc.perform(post("/api/v1/notifications/email")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "userId", userId,
+                                "to", "test@hireconnect.com",
+                                "subject", "Test Email",
+                                "body", "Test body.",
+                                "type", "SYSTEM_ALERT"
+                        ))))
+                .andExpect(status().isAccepted())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        UUID emailNotificationId = UUID.fromString(objectMapper.readTree(emailResponse).get("notificationId").asText());
+
+        mockMvc.perform(post("/api/v1/notifications/{notificationId}/retry", emailNotificationId)
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken(UUID.randomUUID(), "admin@hireconnect.com", "ADMIN")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void adminSendingEmailChannelToCreateEndpointReturns400() throws Exception {
+        UUID userId = UUID.randomUUID();
+
+        mockMvc.perform(post("/api/v1/notifications")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken(UUID.randomUUID(), "admin@hireconnect.com", "ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "userId", userId,
+                                "type", "SYSTEM_ALERT",
+                                "channel", "EMAIL",
+                                "title", "Test Email",
+                                "message", "This should fail"
+                        ))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Use /api/v1/notifications/email for email delivery requests"));
+    }
+
+    @Test
+    void adminEmailViaEmailEndpointReturnsSkippedWhenMailDisabled() throws Exception {
+        UUID userId = UUID.randomUUID();
+
+        mockMvc.perform(post("/api/v1/notifications/email")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "userId", userId,
+                                "to", "candidate@hireconnect.com",
+                                "subject", "Welcome",
+                                "body", "Welcome to HireConnect.",
+                                "type", "SYSTEM_ALERT"
+                        ))))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.status").value("SKIPPED"))
+                .andExpect(jsonPath("$.message").exists());
+    }
+
+    @Test
+    void invalidEmailPayloadReturns400() throws Exception {
+        // Missing required "to" field
+        mockMvc.perform(post("/api/v1/notifications/email")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "subject", "Hello",
+                                "body", "Missing email"
+                        ))))
+                .andExpect(status().isBadRequest());
+
+        // Invalid email format
+        mockMvc.perform(post("/api/v1/notifications/email")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "to", "not-an-email",
+                                "subject", "Hello",
+                                "body", "Bad email format"
+                        ))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void nonAdminCannotCreateNotificationTest() throws Exception {
+        UUID userId = UUID.randomUUID();
+
+        mockMvc.perform(post("/api/v1/notifications")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken(userId, "candidate@hireconnect.com", "CANDIDATE"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "userId", userId,
+                                "type", "SYSTEM_ALERT",
+                                "channel", "IN_APP",
+                                "title", "Should Fail",
+                                "message", "Non-admin cannot create"
+                        ))))
+                .andExpect(status().isForbidden());
     }
 
     private UUID createNotification(UUID userId, String title) throws Exception {

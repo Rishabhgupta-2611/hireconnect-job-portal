@@ -45,7 +45,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         ensureRecruiter(currentUser);
         assertOwnRecruiter(currentUser, recruiterId);
 
-        List<JobClientResponse> recruiterJobs = jobServiceClient.getJobsByRecruiter(recruiterId, null);
+        List<JobClientResponse> recruiterJobs = jobServiceClient.getJobsByRecruiter(recruiterId);
 
         List<ApplicationClientResponse> applications = recruiterJobs.stream()
                 .map(JobClientResponse::getJobId)
@@ -68,12 +68,12 @@ public class AnalyticsServiceImpl implements AnalyticsService {
                 .closedJobs(countJobsByStatus(recruiterJobs, JobStatusValue.CLOSED))
                 .pausedJobs(countJobsByStatus(recruiterJobs, JobStatusValue.PAUSED))
                 .totalApplications((long) applications.size())
-                .appliedCount(statusCounts.get(ApplicationStatusValue.APPLIED))
-                .shortlistedCount(statusCounts.get(ApplicationStatusValue.SHORTLISTED))
-                .interviewScheduledCount(statusCounts.get(ApplicationStatusValue.INTERVIEW_SCHEDULED))
-                .offeredCount(statusCounts.get(ApplicationStatusValue.OFFERED))
-                .rejectedCount(statusCounts.get(ApplicationStatusValue.REJECTED))
-                .withdrawnCount(statusCounts.get(ApplicationStatusValue.WITHDRAWN))
+                .appliedCount(statusCounts.getOrDefault(ApplicationStatusValue.APPLIED, 0L))
+                .shortlistedCount(statusCounts.getOrDefault(ApplicationStatusValue.SHORTLISTED, 0L))
+                .interviewScheduledCount(statusCounts.getOrDefault(ApplicationStatusValue.INTERVIEW_SCHEDULED, 0L))
+                .offeredCount(statusCounts.getOrDefault(ApplicationStatusValue.OFFERED, 0L))
+                .rejectedCount(statusCounts.getOrDefault(ApplicationStatusValue.REJECTED, 0L))
+                .withdrawnCount(statusCounts.getOrDefault(ApplicationStatusValue.WITHDRAWN, 0L))
                 .avgTimeToHireDays(calculateAverageTimeToHire(applications))
                 .viewToApplyRatio(calculateViewToApplyRatio(applications.size(), totalViews))
                 .topJobCategories(groupCategories(recruiterJobs))
@@ -111,12 +111,12 @@ public class AnalyticsServiceImpl implements AnalyticsService {
                 .status(job.getStatus())
                 .viewCount(viewCount)
                 .totalApplications((long) applications.size())
-                .appliedCount(statusCounts.get(ApplicationStatusValue.APPLIED))
-                .shortlistedCount(statusCounts.get(ApplicationStatusValue.SHORTLISTED))
-                .interviewScheduledCount(statusCounts.get(ApplicationStatusValue.INTERVIEW_SCHEDULED))
-                .offeredCount(statusCounts.get(ApplicationStatusValue.OFFERED))
-                .rejectedCount(statusCounts.get(ApplicationStatusValue.REJECTED))
-                .withdrawnCount(statusCounts.get(ApplicationStatusValue.WITHDRAWN))
+                .appliedCount(statusCounts.getOrDefault(ApplicationStatusValue.APPLIED, 0L))
+                .shortlistedCount(statusCounts.getOrDefault(ApplicationStatusValue.SHORTLISTED, 0L))
+                .interviewScheduledCount(statusCounts.getOrDefault(ApplicationStatusValue.INTERVIEW_SCHEDULED, 0L))
+                .offeredCount(statusCounts.getOrDefault(ApplicationStatusValue.OFFERED, 0L))
+                .rejectedCount(statusCounts.getOrDefault(ApplicationStatusValue.REJECTED, 0L))
+                .withdrawnCount(statusCounts.getOrDefault(ApplicationStatusValue.WITHDRAWN, 0L))
                 .avgTimeToHireDays(calculateAverageTimeToHire(applications))
                 .viewToApplyRatio(calculateViewToApplyRatio(applications.size(), viewCount))
                 .from(filterRequest.getFrom())
@@ -129,44 +129,81 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     public AnalyticsSummary getPlatformSummary(AuthenticatedUser currentUser) {
         ensureAdmin(currentUser);
 
-        Map<String, Long> topCategories = normalizeCategoryOrdering(jobServiceClient.getTopCategories());
-        List<JobClientResponse> openJobs = jobServiceClient.getOpenJobs();
+        List<JobClientResponse> allJobs = jobServiceClient.getAllJobs();
         List<ApplicationClientResponse> applications = applicationServiceClient.getAllApplications();
         Map<ApplicationStatusValue, Long> statusCounts = countApplicationsByStatus(applications);
 
-        long totalJobs = topCategories.values().stream()
-                .mapToLong(Long::longValue)
-                .sum();
-
-        Map<Long, JobClientResponse> openJobsById = openJobs.stream()
-                .collect(Collectors.toMap(JobClientResponse::getJobId, job -> job, (left, right) -> left, LinkedHashMap::new));
-
-        long openJobViews = openJobsById.values().stream()
+        long totalViews = allJobs.stream()
                 .map(JobClientResponse::getViewCount)
                 .filter(viewCount -> viewCount != null && viewCount > 0)
                 .mapToLong(Long::longValue)
                 .sum();
 
-        long openJobApplications = applications.stream()
-                .filter(application -> openJobsById.containsKey(application.getJobId()))
-                .count();
-
         return AnalyticsSummary.builder()
-                .totalJobs(totalJobs)
-                .openJobs((long) openJobs.size())
+                .totalJobs((long) allJobs.size())
+                .openJobs(countJobsByStatus(allJobs, JobStatusValue.OPEN))
+                .closedJobs(countJobsByStatus(allJobs, JobStatusValue.CLOSED))
+                .pausedJobs(countJobsByStatus(allJobs, JobStatusValue.PAUSED))
                 .totalApplications((long) applications.size())
-                .appliedCount(statusCounts.get(ApplicationStatusValue.APPLIED))
-                .shortlistedCount(statusCounts.get(ApplicationStatusValue.SHORTLISTED))
-                .interviewScheduledCount(statusCounts.get(ApplicationStatusValue.INTERVIEW_SCHEDULED))
-                .offeredCount(statusCounts.get(ApplicationStatusValue.OFFERED))
-                .rejectedCount(statusCounts.get(ApplicationStatusValue.REJECTED))
-                .withdrawnCount(statusCounts.get(ApplicationStatusValue.WITHDRAWN))
+                .appliedCount(statusCounts.getOrDefault(ApplicationStatusValue.APPLIED, 0L))
+                .shortlistedCount(statusCounts.getOrDefault(ApplicationStatusValue.SHORTLISTED, 0L))
+                .interviewScheduledCount(statusCounts.getOrDefault(ApplicationStatusValue.INTERVIEW_SCHEDULED, 0L))
+                .offeredCount(statusCounts.getOrDefault(ApplicationStatusValue.OFFERED, 0L))
+                .rejectedCount(statusCounts.getOrDefault(ApplicationStatusValue.REJECTED, 0L))
+                .withdrawnCount(statusCounts.getOrDefault(ApplicationStatusValue.WITHDRAWN, 0L))
                 .avgTimeToHireDays(calculateAverageTimeToHire(applications))
-                .viewToApplyRatio(calculateViewToApplyRatio(openJobApplications, openJobViews))
-                .topJobCategories(topCategories)
+                .viewToApplyRatio(calculateViewToApplyRatio(applications.size(), totalViews))
+                .topJobCategories(groupCategories(allJobs))
                 .generatedAt(LocalDateTime.now())
                 .build();
     }
+
+    @Override
+    public List<JobAnalyticsResponse> getRecruiterJobAnalyticsList(
+            AuthenticatedUser currentUser,
+            UUID recruiterId,
+            AnalyticsFilterRequest filterRequest
+    ) {
+        ensureRecruiter(currentUser);
+        assertOwnRecruiter(currentUser, recruiterId);
+
+        List<JobClientResponse> recruiterJobs = jobServiceClient.getJobsByRecruiter(recruiterId);
+
+        return recruiterJobs.stream()
+                .map(job -> {
+                    List<ApplicationClientResponse> applications = applicationServiceClient
+                            .getApplicationsByJob(job.getJobId())
+                            .stream()
+                            .filter(app -> filterRequest.includes(app.getAppliedAt()))
+                            .toList();
+
+                    Map<ApplicationStatusValue, Long> statusCounts = countApplicationsByStatus(applications);
+                    long viewCount = job.getViewCount() == null ? 0L : job.getViewCount();
+
+                    return JobAnalyticsResponse.builder()
+                            .jobId(job.getJobId())
+                            .title(job.getTitle())
+                            .category(job.getCategory())
+                            .status(job.getStatus())
+                            .viewCount(viewCount)
+                            .totalApplications((long) applications.size())
+                            .appliedCount(statusCounts.getOrDefault(ApplicationStatusValue.APPLIED, 0L))
+                            .shortlistedCount(statusCounts.getOrDefault(ApplicationStatusValue.SHORTLISTED, 0L))
+                            .interviewScheduledCount(statusCounts.getOrDefault(ApplicationStatusValue.INTERVIEW_SCHEDULED, 0L))
+                            .offeredCount(statusCounts.getOrDefault(ApplicationStatusValue.OFFERED, 0L))
+                            .rejectedCount(statusCounts.getOrDefault(ApplicationStatusValue.REJECTED, 0L))
+                            .withdrawnCount(statusCounts.getOrDefault(ApplicationStatusValue.WITHDRAWN, 0L))
+                            .avgTimeToHireDays(calculateAverageTimeToHire(applications))
+                            .viewToApplyRatio(calculateViewToApplyRatio(applications.size(), viewCount))
+                            .from(filterRequest.getFrom())
+                            .to(filterRequest.getTo())
+                            .generatedAt(LocalDateTime.now())
+                            .build();
+                })
+                .toList();
+    }
+
+    // ── Helpers ──────────────────────────────────────────
 
     private Map<ApplicationStatusValue, Long> countApplicationsByStatus(List<ApplicationClientResponse> applications) {
         Map<ApplicationStatusValue, Long> counts = new EnumMap<>(ApplicationStatusValue.class);
@@ -186,7 +223,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     private long countJobsByStatus(List<JobClientResponse> jobs, JobStatusValue status) {
         return jobs.stream()
                 .map(JobClientResponse::getStatus)
-                .filter(status::equals)
+                .filter(s -> s != null && s.equals(status))
                 .count();
     }
 
@@ -201,23 +238,6 @@ public class AnalyticsServiceImpl implements AnalyticsService {
                 ))
                 .entrySet()
                 .stream()
-                .sorted(Map.Entry.<String, Long>comparingByValue(Comparator.reverseOrder())
-                        .thenComparing(Map.Entry.comparingByKey()))
-                .collect(Collectors.toMap(
-                        Map.Entry::getKey,
-                        Map.Entry::getValue,
-                        (left, right) -> left,
-                        LinkedHashMap::new
-                ));
-    }
-
-    private Map<String, Long> normalizeCategoryOrdering(Map<String, Long> categories) {
-        if (categories == null || categories.isEmpty()) {
-            return Map.of();
-        }
-
-        return categories.entrySet().stream()
-                .filter(entry -> entry.getKey() != null && !entry.getKey().isBlank())
                 .sorted(Map.Entry.<String, Long>comparingByValue(Comparator.reverseOrder())
                         .thenComparing(Map.Entry.comparingByKey()))
                 .collect(Collectors.toMap(

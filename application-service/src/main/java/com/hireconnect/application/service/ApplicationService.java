@@ -22,6 +22,16 @@ public interface ApplicationService {
 
     List<ApplicationResponse> getApplicationsByJob(Long jobId, AuthenticatedUser currentUser);
 
+    List<ApplicationResponse> getApplicationsByJobAndStatus(Long jobId, ApplicationStatus status, AuthenticatedUser currentUser);
+
+    List<ApplicationResponse> getOwnRecruiterApplications(AuthenticatedUser currentUser);
+
+    List<ApplicationResponse> getOwnRecruiterApplicationsByStatus(ApplicationStatus status, AuthenticatedUser currentUser);
+
+    List<ApplicationResponse> getApplicationsByStatus(ApplicationStatus status);
+
+    long countByJobId(Long jobId);
+
     ApplicationResponse updateStatus(UUID applicationId, ApplicationStatus status, AuthenticatedUser currentUser);
 
     ApplicationResponse withdrawApplication(UUID applicationId, AuthenticatedUser currentUser);

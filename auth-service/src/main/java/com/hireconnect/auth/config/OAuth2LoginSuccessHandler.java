@@ -87,12 +87,25 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
     }
 
     private ResponseCookie buildCookie(String name, String value, long maxAgeSeconds) {
+        // Determine SameSite policy based on deployment environment
+        String sameSitePolicy = determineSameSitePolicy();
+        
         return ResponseCookie.from(name, value)
                 .httpOnly(true)
                 .secure(secureCookie)
-                .sameSite("Lax")
+                .sameSite(sameSitePolicy)
                 .path("/")
                 .maxAge(maxAgeSeconds)
                 .build();
+    }
+
+    private String determineSameSitePolicy() {
+        // For cross-domain deployment, use "None" when secure cookies are enabled
+        // For local development, use "Lax" when secure cookies are disabled
+        if (secureCookie) {
+            return "None"; // Production: cross-domain requires SameSite=None with Secure=true
+        } else {
+            return "Lax"; // Development: localhost works with SameSite=Lax
+        }
     }
 }

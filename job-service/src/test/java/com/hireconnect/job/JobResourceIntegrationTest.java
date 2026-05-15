@@ -1,6 +1,8 @@
 package com.hireconnect.job;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hireconnect.job.client.SubscriptionServiceClient;
+import com.hireconnect.job.dto.SubscriptionLimitResponse;
 import com.hireconnect.job.entity.Job;
 import com.hireconnect.job.enums.JobStatus;
 import com.hireconnect.job.enums.JobType;
@@ -16,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -31,6 +34,8 @@ import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -61,9 +66,25 @@ class JobResourceIntegrationTest {
     @MockBean
     private RabbitTemplate rabbitTemplate;
 
+    @MockBean
+    private ElasticsearchOperations elasticsearchOperations;
+
+    @MockBean
+    private SubscriptionServiceClient subscriptionServiceClient;
+
     @BeforeEach
     void setUp() {
         jobRepository.deleteAll();
+
+        // Default: allow job creation for all subscription checks
+        when(subscriptionServiceClient.getSubscriptionLimits(any(UUID.class)))
+                .thenReturn(SubscriptionLimitResponse.builder()
+                        .plan("FREE")
+                        .status("ACTIVE")
+                        .jobPostingLimit(3)
+                        .unlimitedJobPosting(false)
+                        .canPostJob(true)
+                        .build());
     }
 
     @Test
@@ -143,9 +164,9 @@ class JobResourceIntegrationTest {
                         .param("salaryMax", "2500000")
                         .param("experienceRequired", "4"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].title").value("Senior Java Developer"))
-                .andExpect(jsonPath("$[0].status").value("OPEN"));
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].title").value("Senior Java Developer"))
+                .andExpect(jsonPath("$.content[0].status").value("OPEN"));
     }
 
     @Test

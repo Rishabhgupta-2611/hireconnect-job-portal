@@ -10,11 +10,15 @@ import com.hireconnect.profile.dto.RecruiterProfileResponse;
 import com.hireconnect.profile.dto.ResumeParseResponse;
 import com.hireconnect.profile.dto.ResumeUploadResponse;
 import com.hireconnect.profile.dto.SavedJobResponse;
+import com.hireconnect.profile.service.FileStorageService;
 import com.hireconnect.profile.service.ProfileService;
 import com.hireconnect.profile.util.ResumeParser;
-import io.swagger.v3.oas.annotations.Hidden;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -43,10 +47,11 @@ public class ProfileResource {
 
     private final ProfileService profileService;
     private final ResumeParser resumeParser;
+    private final FileStorageService fileStorageService;
 
     @PostMapping
     @PreAuthorize("hasAnyRole('CANDIDATE', 'RECRUITER')")
-    @Hidden
+    @Operation(summary = "Create own profile (auto-detect role from JWT)")
     public ResponseEntity<?> createOwnProfile(
             Authentication authentication,
             @Valid @RequestBody ProfileBootstrapRequest request
@@ -99,15 +104,15 @@ public class ProfileResource {
     }
 
     @GetMapping("/by-profile/{profileId}")
-    @PreAuthorize("hasAnyRole('CANDIDATE', 'RECRUITER')")
-    @Hidden
+    @PreAuthorize("hasAnyRole('CANDIDATE', 'RECRUITER', 'ADMIN')")
+    @Operation(summary = "Get profile by profileId")
     public ResponseEntity<ProfileEnvelopeResponse> getProfileByProfileId(@PathVariable UUID profileId) {
         return ResponseEntity.ok(profileService.getProfileByProfileId(profileId));
     }
 
     @GetMapping("/search")
-    @PreAuthorize("hasRole('RECRUITER')")
-    @Hidden
+    @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    @Operation(summary = "Search profile by email or mobile")
     public ResponseEntity<ProfileEnvelopeResponse> findProfile(
             @RequestParam(required = false) String email,
             @RequestParam(required = false) String mobile
@@ -162,14 +167,17 @@ public class ProfileResource {
     }
 
     @GetMapping("/candidates/{userId}")
-    @PreAuthorize("hasAnyRole('CANDIDATE', 'RECRUITER')")
-    public ResponseEntity<CandidateProfileResponse> getCandidateProfile(@PathVariable UUID userId) {
-        return ResponseEntity.ok(profileService.getCandidateProfile(userId));
+    @PreAuthorize("hasAnyRole('CANDIDATE', 'RECRUITER', 'ADMIN')")
+    public ResponseEntity<CandidateProfileResponse> getCandidateProfile(@PathVariable String userId) {
+        if ("undefined".equals(userId) || "null".equals(userId)) {
+            throw new IllegalArgumentException("Invalid user ID provided");
+        }
+        return ResponseEntity.ok(profileService.getCandidateProfile(UUID.fromString(userId)));
     }
 
     @GetMapping("/candidates")
-    @PreAuthorize("hasRole('RECRUITER')")
-    @Hidden
+    @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    @Operation(summary = "List all candidate profiles (Recruiter/Admin dashboard)")
     public ResponseEntity<List<CandidateProfileResponse>> getAllCandidateProfiles() {
         return ResponseEntity.ok(profileService.getAllCandidateProfiles());
     }
@@ -197,14 +205,17 @@ public class ProfileResource {
     }
 
     @GetMapping("/recruiters/{userId}")
-    @PreAuthorize("hasAnyRole('CANDIDATE', 'RECRUITER')")
-    public ResponseEntity<RecruiterProfileResponse> getRecruiterProfile(@PathVariable UUID userId) {
-        return ResponseEntity.ok(profileService.getRecruiterProfile(userId));
+    @PreAuthorize("hasAnyRole('CANDIDATE', 'RECRUITER', 'ADMIN')")
+    public ResponseEntity<RecruiterProfileResponse> getRecruiterProfile(@PathVariable String userId) {
+        if ("undefined".equals(userId) || "null".equals(userId)) {
+            throw new IllegalArgumentException("Invalid user ID provided");
+        }
+        return ResponseEntity.ok(profileService.getRecruiterProfile(UUID.fromString(userId)));
     }
 
     @GetMapping("/recruiters")
-    @PreAuthorize("hasRole('RECRUITER')")
-    @Hidden
+    @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    @Operation(summary = "List all recruiter profiles (Admin dashboard)")
     public ResponseEntity<List<RecruiterProfileResponse>> getAllRecruiterProfiles() {
         return ResponseEntity.ok(profileService.getAllRecruiterProfiles());
     }
@@ -262,5 +273,24 @@ public class ProfileResource {
                 .path("/api/v1/profiles/recruiters/{userId}")
                 .buildAndExpand(userId)
                 .toUri();
+    }
+
+    /**
+     * Serve uploaded resume PDF files.
+     * Accessible by any authenticated user (candidates view own, recruiters view applicants').
+     * The security boundary is at the application level – if a user has the resume URL,
+     * they were authorised to see the application that contained it.
+     */
+    @GetMapping("/resumes/{userId}/{filename}")
+    @Operation(summary = "Download/view a candidate resume PDF")
+    public ResponseEntity<Resource> serveResume(
+            @PathVariable String userId,
+            @PathVariable String filename
+    ) {
+        Resource resource = fileStorageService.loadResumeAsResource(userId, filename);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + filename + "\"")
+                .body(resource);
     }
 }

@@ -32,4 +32,8 @@ public interface JobRepository extends JpaRepository<Job, Long>, JpaSpecificatio
     Long countByPostedByAndStatus(UUID postedBy, JobStatus status);
 
     long countByPostedByAndStatusNot(UUID postedBy, JobStatus status);
+
+    List<Job> findByStatusNot(JobStatus status);
+
+    List<Job> findByPostedByAndStatusNot(UUID postedBy, JobStatus status);
 }

@@ -1,13 +1,14 @@
 package com.hireconnect.subscription.controller;
 
 import com.hireconnect.subscription.config.AuthenticatedUser;
-import com.hireconnect.subscription.dto.InvoiceResponse;
 import com.hireconnect.subscription.dto.RenewSubscriptionRequest;
+import com.hireconnect.subscription.dto.SubscriptionLimitResponse;
 import com.hireconnect.subscription.dto.SubscriptionPlanResponse;
 import com.hireconnect.subscription.dto.SubscriptionRequest;
 import com.hireconnect.subscription.dto.SubscriptionResponse;
 import com.hireconnect.subscription.service.SubscriptionService;
-import io.swagger.v3.oas.annotations.Hidden;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -16,11 +17,11 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -32,17 +33,20 @@ import java.util.UUID;
 @RequestMapping("/api/v1/subscriptions")
 @RequiredArgsConstructor
 @Validated
+@Tag(name = "Subscriptions", description = "Subscription management APIs")
 public class SubscriptionResource {
 
     private final SubscriptionService subscriptionService;
 
     @GetMapping("/plans")
+    @Operation(summary = "List available subscription plans", description = "Returns all subscription tiers: Free, Professional, Enterprise")
     public ResponseEntity<List<SubscriptionPlanResponse>> getAvailablePlans() {
         return ResponseEntity.ok(subscriptionService.getAvailablePlans());
     }
 
     @PostMapping
     @PreAuthorize("hasRole('RECRUITER')")
+    @Operation(summary = "Create a new subscription", description = "Subscribe to a plan. Free plan does not require paymentMode.")
     public ResponseEntity<SubscriptionResponse> subscribe(
             Authentication authentication,
             @Valid @RequestBody SubscriptionRequest request
@@ -60,12 +64,14 @@ public class SubscriptionResource {
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "List all subscriptions (Admin)", description = "Returns all recruiter subscriptions for admin management")
     public ResponseEntity<List<SubscriptionResponse>> getAllSubscriptions() {
         return ResponseEntity.ok(subscriptionService.getAllSubscriptions());
     }
 
     @GetMapping("/me")
     @PreAuthorize("hasRole('RECRUITER')")
+    @Operation(summary = "Get current subscription", description = "Returns the recruiter's current active subscription")
     public ResponseEntity<SubscriptionResponse> getMyCurrentSubscription(Authentication authentication) {
         return ResponseEntity.ok(
                 subscriptionService.getCurrentSubscription(currentUser(authentication))
@@ -74,6 +80,7 @@ public class SubscriptionResource {
 
     @GetMapping("/me/history")
     @PreAuthorize("hasRole('RECRUITER')")
+    @Operation(summary = "Get subscription history", description = "Returns all past and current subscriptions for the authenticated recruiter")
     public ResponseEntity<List<SubscriptionResponse>> getMySubscriptionHistory(Authentication authentication) {
         return ResponseEntity.ok(
                 subscriptionService.getOwnSubscriptionHistory(currentUser(authentication))
@@ -82,6 +89,7 @@ public class SubscriptionResource {
 
     @GetMapping("/{subscriptionId}")
     @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    @Operation(summary = "Get subscription by ID")
     public ResponseEntity<SubscriptionResponse> getSubscriptionById(
             Authentication authentication,
             @PathVariable Integer subscriptionId
@@ -93,6 +101,7 @@ public class SubscriptionResource {
 
     @GetMapping("/recruiter/{recruiterId}")
     @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    @Operation(summary = "Get subscriptions by recruiter ID")
     public ResponseEntity<List<SubscriptionResponse>> getSubscriptionsByRecruiter(
             Authentication authentication,
             @PathVariable UUID recruiterId
@@ -104,6 +113,7 @@ public class SubscriptionResource {
 
     @GetMapping("/recruiter/{recruiterId}/current")
     @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    @Operation(summary = "Get current subscription by recruiter ID")
     public ResponseEntity<SubscriptionResponse> getCurrentSubscriptionByRecruiter(
             Authentication authentication,
             @PathVariable UUID recruiterId
@@ -113,8 +123,18 @@ public class SubscriptionResource {
         );
     }
 
-    @RequestMapping(path = "/{subscriptionId}/plan", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    @GetMapping("/recruiter/{recruiterId}/limits")
+    @Operation(summary = "Get subscription limits for a recruiter",
+            description = "Returns plan, status, jobPostingLimit, unlimitedJobPosting, canPostJob. Used by Job-Service for inter-service checks.")
+    public ResponseEntity<SubscriptionLimitResponse> getSubscriptionLimits(
+            @PathVariable UUID recruiterId
+    ) {
+        return ResponseEntity.ok(subscriptionService.getSubscriptionLimits(recruiterId));
+    }
+
+    @PatchMapping("/{subscriptionId}/plan")
     @PreAuthorize("hasRole('RECRUITER')")
+    @Operation(summary = "Change subscription plan", description = "Upgrade or downgrade the current active subscription")
     public ResponseEntity<SubscriptionResponse> changePlan(
             Authentication authentication,
             @PathVariable Integer subscriptionId,
@@ -125,8 +145,9 @@ public class SubscriptionResource {
         );
     }
 
-    @RequestMapping(path = "/{subscriptionId}/cancel", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    @PatchMapping("/{subscriptionId}/cancel")
     @PreAuthorize("hasRole('RECRUITER')")
+    @Operation(summary = "Cancel subscription", description = "Cancel the current active subscription")
     public ResponseEntity<SubscriptionResponse> cancelSubscription(
             Authentication authentication,
             @PathVariable Integer subscriptionId
@@ -136,8 +157,9 @@ public class SubscriptionResource {
         );
     }
 
-    @RequestMapping(path = "/{subscriptionId}/renew", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    @PatchMapping("/{subscriptionId}/renew")
     @PreAuthorize("hasRole('RECRUITER')")
+    @Operation(summary = "Renew subscription", description = "Renew a cancelled, expired, or active subscription")
     public ResponseEntity<SubscriptionResponse> renewSubscription(
             Authentication authentication,
             @PathVariable Integer subscriptionId,
@@ -145,46 +167,6 @@ public class SubscriptionResource {
     ) {
         return ResponseEntity.ok(
                 subscriptionService.renewSubscription(subscriptionId, currentUser(authentication), request)
-        );
-    }
-
-    @GetMapping("/invoices")
-    @PreAuthorize("hasRole('ADMIN')")
-    @Hidden
-    public ResponseEntity<List<InvoiceResponse>> getAllInvoices() {
-        return ResponseEntity.ok(subscriptionService.getAllInvoices());
-    }
-
-    @GetMapping("/invoices/me")
-    @PreAuthorize("hasRole('RECRUITER')")
-    @Hidden
-    public ResponseEntity<List<InvoiceResponse>> getMyInvoices(Authentication authentication) {
-        return ResponseEntity.ok(
-                subscriptionService.getOwnInvoices(currentUser(authentication))
-        );
-    }
-
-    @GetMapping("/invoices/{invoiceId}")
-    @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
-    @Hidden
-    public ResponseEntity<InvoiceResponse> getInvoiceById(
-            Authentication authentication,
-            @PathVariable Integer invoiceId
-    ) {
-        return ResponseEntity.ok(
-                subscriptionService.getInvoiceById(invoiceId, currentUser(authentication))
-        );
-    }
-
-    @GetMapping("/invoices/recruiter/{recruiterId}")
-    @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
-    @Hidden
-    public ResponseEntity<List<InvoiceResponse>> getInvoicesByRecruiter(
-            Authentication authentication,
-            @PathVariable UUID recruiterId
-    ) {
-        return ResponseEntity.ok(
-                subscriptionService.getInvoicesByRecruiter(recruiterId, currentUser(authentication))
         );
     }
 

@@ -3,6 +3,8 @@ package com.hireconnect.job.repository;
 import com.hireconnect.job.dto.JobSearchRequest;
 import com.hireconnect.job.entity.Job;
 import com.hireconnect.job.enums.JobStatus;
+import com.hireconnect.job.enums.JobType;
+import jakarta.persistence.criteria.Join;
 import org.springframework.data.jpa.domain.Specification;
 
 public final class JobSpecifications {
@@ -15,6 +17,8 @@ public final class JobSpecifications {
                 .and(titleContains(request.getTitle()))
                 .and(categoryEquals(request.getCategory()))
                 .and(locationContains(request.getLocation()))
+                .and(typeEquals(request.getType()))
+                .and(skillContains(request.getSkill()))
                 .and(salaryOverlap(request.getSalaryMin(), request.getSalaryMax()))
                 .and(experienceAtMost(request.getExperienceRequired()))
                 .and(postedByEquals(request.getPostedBy()));
@@ -51,6 +55,25 @@ public final class JobSpecifications {
                         : criteriaBuilder.like(
                         criteriaBuilder.lower(root.get("location")),
                         "%" + location.trim().toLowerCase() + "%");
+    }
+
+    private static Specification<Job> typeEquals(JobType type) {
+        return (root, query, criteriaBuilder) ->
+                type == null
+                        ? criteriaBuilder.conjunction()
+                        : criteriaBuilder.equal(root.get("type"), type);
+    }
+
+    private static Specification<Job> skillContains(String skill) {
+        return (root, query, criteriaBuilder) -> {
+            if (skill == null || skill.isBlank()) {
+                return criteriaBuilder.conjunction();
+            }
+            Join<Object, Object> skillsJoin = root.join("skills");
+            return criteriaBuilder.like(
+                    criteriaBuilder.lower(skillsJoin.as(String.class)),
+                    "%" + skill.trim().toLowerCase() + "%");
+        };
     }
 
     private static Specification<Job> salaryOverlap(Double salaryMin, Double salaryMax) {

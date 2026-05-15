@@ -3,6 +3,7 @@ package com.hireconnect.subscription.service;
 import com.hireconnect.subscription.config.AuthenticatedUser;
 import com.hireconnect.subscription.dto.InvoiceResponse;
 import com.hireconnect.subscription.dto.RenewSubscriptionRequest;
+import com.hireconnect.subscription.dto.SubscriptionLimitResponse;
 import com.hireconnect.subscription.dto.SubscriptionPlanResponse;
 import com.hireconnect.subscription.dto.SubscriptionRequest;
 import com.hireconnect.subscription.dto.SubscriptionResponse;
@@ -205,6 +206,32 @@ public class SubscriptionServiceImpl implements SubscriptionService {
                 .sorted((left, right) -> right.getStartDate().compareTo(left.getStartDate()))
                 .map(this::mapSubscription)
                 .toList();
+    }
+
+    @Override
+    public SubscriptionLimitResponse getSubscriptionLimits(UUID recruiterId) {
+        Optional<Subscription> activeSub = findActiveSubscription(recruiterId);
+
+        if (activeSub.isEmpty()) {
+            return SubscriptionLimitResponse.builder()
+                    .plan(SubscriptionPlan.FREE)
+                    .status(SubscriptionStatus.EXPIRED)
+                    .jobPostingLimit(SubscriptionPlan.FREE.getJobPostingLimit())
+                    .unlimitedJobPosting(false)
+                    .canPostJob(true)
+                    .build();
+        }
+
+        Subscription subscription = activeSub.get();
+        SubscriptionPlan plan = subscription.getPlan();
+
+        return SubscriptionLimitResponse.builder()
+                .plan(plan)
+                .status(subscription.getStatus())
+                .jobPostingLimit(plan.getJobPostingLimit())
+                .unlimitedJobPosting(plan.isUnlimitedJobPosting())
+                .canPostJob(true)
+                .build();
     }
 
     @Override

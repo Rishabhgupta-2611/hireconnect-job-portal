@@ -16,6 +16,8 @@ public interface CandidateProfileRepository extends JpaRepository<CandidateProfi
 
     Optional<CandidateProfile> findByMobile(String mobile);
 
+    Optional<CandidateProfile> findByProfileId(UUID profileId);
+
     boolean existsByUserId(UUID userId);
 
     void deleteByUserId(UUID userId);

@@ -3,6 +3,8 @@ package com.hireconnect.subscription.controller;
 import com.hireconnect.subscription.config.AuthenticatedUser;
 import com.hireconnect.subscription.dto.InvoiceResponse;
 import com.hireconnect.subscription.service.SubscriptionService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -19,18 +21,21 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/invoices")
 @RequiredArgsConstructor
+@Tag(name = "Invoices", description = "Invoice management APIs")
 public class InvoiceResource {
 
     private final SubscriptionService subscriptionService;
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "List all invoices (Admin)", description = "Returns all platform invoices for admin management")
     public ResponseEntity<List<InvoiceResponse>> getAllInvoices() {
         return ResponseEntity.ok(subscriptionService.getAllInvoices());
     }
 
     @GetMapping("/me")
     @PreAuthorize("hasRole('RECRUITER')")
+    @Operation(summary = "Get my invoices", description = "Returns invoice history for the authenticated recruiter")
     public ResponseEntity<List<InvoiceResponse>> getMyInvoices(Authentication authentication) {
         return ResponseEntity.ok(
                 subscriptionService.getOwnInvoices(currentUser(authentication))
@@ -39,6 +44,7 @@ public class InvoiceResource {
 
     @GetMapping("/{invoiceId}")
     @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    @Operation(summary = "Get invoice by ID")
     public ResponseEntity<InvoiceResponse> getInvoiceById(
             Authentication authentication,
             @PathVariable Integer invoiceId
@@ -50,6 +56,7 @@ public class InvoiceResource {
 
     @GetMapping("/recruiter/{recruiterId}")
     @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    @Operation(summary = "Get invoices by recruiter ID")
     public ResponseEntity<List<InvoiceResponse>> getInvoicesByRecruiter(
             Authentication authentication,
             @PathVariable UUID recruiterId

@@ -9,13 +9,12 @@ import org.springframework.data.elasticsearch.annotations.Document;
 import org.springframework.data.elasticsearch.annotations.Field;
 import org.springframework.data.elasticsearch.annotations.FieldType;
 
-import java.util.UUID;
 
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(indexName = "jobs")
+@Document(indexName = "jobs", createIndex = false)
 public class JobDocument {
 
     @Id
@@ -49,5 +48,5 @@ public class JobDocument {
     private String status;
 
     @Field(type = FieldType.Keyword)
-    private UUID postedBy;
+    private String postedBy;
 }

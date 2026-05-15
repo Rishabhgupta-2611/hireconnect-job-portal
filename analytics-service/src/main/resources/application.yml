@@ -4,8 +4,6 @@ server:
 spring:
   application:
     name: analytics-service
-  profiles:
-    default: local
   jackson:
     time-zone: Asia/Kolkata
   cloud:

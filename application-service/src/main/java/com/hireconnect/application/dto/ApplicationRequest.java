@@ -15,7 +15,8 @@ public class ApplicationRequest {
     @Size(max = 5000, message = "Cover letter must not exceed 5000 characters")
     private String coverLetter;
 
-    @jakarta.validation.constraints.NotBlank(message = "Resume URL is required")
+    // Resume URL is now optional — if not provided, it will be auto-filled
+    // from the candidate's profile during application submission.
     @Size(max = 2048, message = "Resume URL must not exceed 2048 characters")
     private String resumeUrl;
 }

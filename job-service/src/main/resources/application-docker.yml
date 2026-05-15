@@ -9,13 +9,18 @@ spring:
       ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
 
   rabbitmq:
-    host: rabbitmq
-    port: 5672
+    host: ${SPRING_RABBITMQ_HOST:rabbitmq}
+    port: ${SPRING_RABBITMQ_PORT:5672}
     username: ${SPRING_RABBITMQ_USERNAME}
     password: ${SPRING_RABBITMQ_PASSWORD}
 
   elasticsearch:
-    uris: ${SPRING_ELASTICSEARCH_URIS}
+    uris: ${SPRING_ELASTICSEARCH_URIS:http://elasticsearch:9200}
+
+  data:
+    elasticsearch:
+      repositories:
+        enabled: true
 
 eureka:
   client:
@@ -23,3 +28,9 @@ eureka:
       defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}
   instance:
     hostname: job-service
+
+app:
+  seed:
+    enabled: ${APP_SEED_ENABLED:false}
+  search:
+    reindex-on-startup: ${APP_SEARCH_REINDEX_ON_STARTUP:false}

@@ -7,18 +7,23 @@ public enum InterviewStatus {
     COMPLETED,
     CANCELLED;
 
+    /**
+     * Valid transitions as per the case-study lifecycle:
+     * SCHEDULED   → CONFIRMED, RESCHEDULED, CANCELLED
+     * RESCHEDULED → CONFIRMED, CANCELLED
+     * CONFIRMED   → COMPLETED, CANCELLED
+     * COMPLETED   → (terminal)
+     * CANCELLED   → (terminal)
+     */
     public boolean canTransitionTo(InterviewStatus nextStatus) {
         return switch (this) {
             case SCHEDULED -> nextStatus == CONFIRMED
                     || nextStatus == RESCHEDULED
-                    || nextStatus == COMPLETED
-                    || nextStatus == CANCELLED;
-            case CONFIRMED -> nextStatus == RESCHEDULED
-                    || nextStatus == COMPLETED
                     || nextStatus == CANCELLED;
             case RESCHEDULED -> nextStatus == CONFIRMED
                     || nextStatus == RESCHEDULED
-                    || nextStatus == COMPLETED
+                    || nextStatus == CANCELLED;
+            case CONFIRMED -> nextStatus == COMPLETED
                     || nextStatus == CANCELLED;
             case COMPLETED, CANCELLED -> false;
         };

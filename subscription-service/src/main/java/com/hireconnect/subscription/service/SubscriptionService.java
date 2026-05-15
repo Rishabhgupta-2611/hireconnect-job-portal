@@ -3,6 +3,7 @@ package com.hireconnect.subscription.service;
 import com.hireconnect.subscription.config.AuthenticatedUser;
 import com.hireconnect.subscription.dto.InvoiceResponse;
 import com.hireconnect.subscription.dto.RenewSubscriptionRequest;
+import com.hireconnect.subscription.dto.SubscriptionLimitResponse;
 import com.hireconnect.subscription.dto.SubscriptionPlanResponse;
 import com.hireconnect.subscription.dto.SubscriptionRequest;
 import com.hireconnect.subscription.dto.SubscriptionResponse;
@@ -56,6 +57,8 @@ public interface SubscriptionService {
     );
 
     List<SubscriptionResponse> getAllSubscriptions();
+
+    SubscriptionLimitResponse getSubscriptionLimits(UUID recruiterId);
 
     List<InvoiceResponse> getOwnInvoices(AuthenticatedUser currentUser);
 

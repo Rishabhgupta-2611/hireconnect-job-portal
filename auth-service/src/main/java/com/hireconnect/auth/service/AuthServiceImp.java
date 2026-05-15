@@ -48,12 +48,17 @@ public class AuthServiceImp implements AuthService {
             throw new EmailAlreadyExistsException("Email already registered");
         }
 
+        UserRole parsedRole = parseRole(request.getRole());
+        if (parsedRole == UserRole.ADMIN) {
+            throw new IllegalArgumentException("Public registration of ADMIN is not allowed");
+        }
+
         UserCredential user = UserCredential.builder()
                 .id(UUID.randomUUID())
                 .email(email)
                 .mobileNumber(request.getMobile())
                 .password(passwordEncoder.encode(request.getPassword()))
-                .role(parseRole(request.getRole()))
+                .role(parsedRole)
                 .provider(Provider.LOCAL)
                 .createdAt(LocalDateTime.now())
                 .lastLoginAt(LocalDateTime.now())

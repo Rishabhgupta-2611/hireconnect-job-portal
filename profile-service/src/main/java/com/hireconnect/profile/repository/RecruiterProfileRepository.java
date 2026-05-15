@@ -16,6 +16,8 @@ public interface RecruiterProfileRepository extends JpaRepository<RecruiterProfi
 
     Optional<RecruiterProfile> findByMobile(String mobile);
 
+    Optional<RecruiterProfile> findByProfileId(UUID profileId);
+
     boolean existsByUserId(UUID userId);
 
     void deleteByUserId(UUID userId);

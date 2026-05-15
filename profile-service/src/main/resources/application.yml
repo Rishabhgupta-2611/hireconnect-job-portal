@@ -3,7 +3,8 @@ server:
 
 spring:
   application:
-    name: ${SPRING_APPLICATION_NAME:profile-service}
+    name: profile-service
+
   datasource:
     driver-class-name: org.postgresql.Driver
 

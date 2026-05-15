@@ -4,7 +4,6 @@ import com.hireconnect.analytics.client.dto.JobClientResponse;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 import java.util.Map;
@@ -16,17 +15,14 @@ import java.util.UUID;
 )
 public interface JobServiceClient {
 
-    @GetMapping
-    List<JobClientResponse> getOpenJobs();
+    @GetMapping("/internal/all")
+    List<JobClientResponse> getAllJobs();
 
-    @GetMapping("/{jobId}")
+    @GetMapping("/internal/{jobId}")
     JobClientResponse getJobById(@PathVariable("jobId") Long jobId);
 
-    @GetMapping("/recruiter/{recruiterId}")
-    List<JobClientResponse> getJobsByRecruiter(
-            @PathVariable("recruiterId") UUID recruiterId,
-            @RequestParam(name = "status", required = false) String status
-    );
+    @GetMapping("/internal/recruiter/{recruiterId}")
+    List<JobClientResponse> getJobsByRecruiter(@PathVariable("recruiterId") UUID recruiterId);
 
     @GetMapping("/categories/top")
     Map<String, Long> getTopCategories();

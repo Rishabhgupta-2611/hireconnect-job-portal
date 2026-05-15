@@ -40,6 +40,7 @@ public class SecurityConfig {
                                 "/actuator/info"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/subscriptions/plans").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/subscriptions/recruiter/*/limits").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(

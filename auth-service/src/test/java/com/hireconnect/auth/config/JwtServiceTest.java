@@ -60,4 +60,24 @@ class JwtServiceTest {
 
         assertThat(jwtService.validateToken(token)).isFalse();
     }
+
+    @Test
+    void getRemainingValidityReturnsPositiveDurationForActiveToken() {
+        ReflectionTestUtils.setField(jwtService, "secret", TEST_SECRET);
+        ReflectionTestUtils.setField(jwtService, "expiration", 60_000L);
+
+        UserCredential user = UserCredential.builder()
+                .id(UUID.randomUUID())
+                .email("candidate@example.com")
+                .password("hashed-password")
+                .role(UserRole.CANDIDATE)
+                .provider(Provider.LOCAL)
+                .createdAt(LocalDateTime.now())
+                .active(true)
+                .build();
+
+        String token = jwtService.generateToken(user);
+
+        assertThat(jwtService.getRemainingValidity(token)).isPositive();
+    }
 }

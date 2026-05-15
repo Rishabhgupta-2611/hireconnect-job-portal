@@ -7,6 +7,7 @@ import com.hireconnect.interview.dto.InterviewResponse;
 import com.hireconnect.interview.dto.RescheduleRequest;
 import com.hireconnect.interview.enums.InterviewStatus;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -14,9 +15,19 @@ public interface InterviewService {
 
     InterviewResponse scheduleInterview(AuthenticatedUser currentUser, InterviewRequest request);
 
-    List<InterviewResponse> getAllInterviews();
+    InterviewResponse confirmInterview(UUID interviewId, AuthenticatedUser currentUser);
+
+    InterviewResponse rescheduleInterview(UUID interviewId, RescheduleRequest request, AuthenticatedUser currentUser);
+
+    InterviewResponse cancelInterview(UUID interviewId, AuthenticatedUser currentUser);
+
+    InterviewResponse completeInterview(UUID interviewId, AuthenticatedUser currentUser);
+
+    InterviewResponse updateFeedback(UUID interviewId, FeedbackUpdateRequest request, AuthenticatedUser currentUser);
 
     InterviewResponse getInterviewById(UUID interviewId, AuthenticatedUser currentUser);
+
+    List<InterviewResponse> getByApplicationId(UUID applicationId, AuthenticatedUser currentUser);
 
     List<InterviewResponse> getOwnCandidateInterviews(AuthenticatedUser currentUser);
 
@@ -26,13 +37,9 @@ public interface InterviewService {
 
     List<InterviewResponse> getRecruiterInterviews(UUID recruiterId, AuthenticatedUser currentUser);
 
-    InterviewResponse confirmInterview(UUID interviewId, AuthenticatedUser currentUser);
+    List<InterviewResponse> getByStatus(InterviewStatus status);
 
-    InterviewResponse rescheduleInterview(UUID interviewId, RescheduleRequest request, AuthenticatedUser currentUser);
+    List<InterviewResponse> getByDateRange(LocalDateTime start, LocalDateTime end);
 
-    InterviewResponse cancelInterview(UUID interviewId, AuthenticatedUser currentUser);
-
-    InterviewResponse updateStatus(UUID interviewId, InterviewStatus status, AuthenticatedUser currentUser);
-
-    InterviewResponse updateFeedback(UUID interviewId, FeedbackUpdateRequest request, AuthenticatedUser currentUser);
+    List<InterviewResponse> getAllInterviewsForAdmin();
 }

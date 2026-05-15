@@ -40,8 +40,16 @@ eureka:
     hostname: localhost
 
 app:
-  frontend-url: http://localhost:5173
+  frontend-url: http://localhost:4200
   cors:
     allowed-origin-patterns: http://localhost,http://localhost:*,http://127.0.0.1,http://127.0.0.1:*
   security:
     cookie-secure: false
+
+seed:
+  admin:
+    enabled: false
+  data:
+    enabled: false
+  force: false
+  demo-password: Pass@123

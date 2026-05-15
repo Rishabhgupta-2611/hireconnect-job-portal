@@ -4,3 +4,6 @@ eureka:
       defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}
   instance:
     hostname: analytics-service
+
+jwt:
+  secret: ${JWT_SECRET}

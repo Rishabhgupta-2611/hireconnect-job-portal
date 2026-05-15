@@ -4,9 +4,15 @@ import com.hireconnect.job.config.AuthenticatedUser;
 import com.hireconnect.job.dto.JobRequest;
 import com.hireconnect.job.dto.JobResponse;
 import com.hireconnect.job.dto.JobSearchRequest;
+import com.hireconnect.job.dto.PagedJobResponse;
 import com.hireconnect.job.enums.JobStatus;
 import com.hireconnect.job.service.JobService;
 import io.swagger.v3.oas.annotations.Hidden;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -35,12 +41,20 @@ import java.util.UUID;
 @RequestMapping("/api/v1/jobs")
 @RequiredArgsConstructor
 @Validated
+@Tag(name = "Job Management", description = "APIs for managing job postings — create, browse, search, filter, update, status management")
 public class JobResource {
 
     private final JobService jobService;
 
     @PostMapping
     @PreAuthorize("hasRole('RECRUITER')")
+    @Operation(summary = "Create a new job posting", description = "Recruiter creates a new job. The postedBy field is auto-populated from the JWT token. Subscription limits are enforced — the recruiter's plan must allow additional job postings.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Job created successfully"),
+            @ApiResponse(responseCode = "400", description = "Validation error"),
+            @ApiResponse(responseCode = "403", description = "Only recruiters can create jobs, or subscription plan limit reached"),
+            @ApiResponse(responseCode = "503", description = "Subscription service unavailable — try again later")
+    })
     public ResponseEntity<JobResponse> createJob(
             Authentication authentication,
             @Valid @RequestBody JobRequest request
@@ -55,7 +69,12 @@ public class JobResource {
     }
 
     @GetMapping
-    public ResponseEntity<List<JobResponse>> findJobs(
+    @Operation(summary = "Browse / search / filter jobs", description = "Public endpoint for browsing OPEN jobs. Authenticated recruiters can filter their own non-open jobs. Supports pagination and sorting.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Jobs fetched successfully"),
+            @ApiResponse(responseCode = "400", description = "Invalid filter parameters")
+    })
+    public ResponseEntity<PagedJobResponse> findJobs(
             @Valid JobSearchRequest request,
             Authentication authentication
     ) {
@@ -63,7 +82,8 @@ public class JobResource {
     }
 
     @GetMapping("/search")
-    public ResponseEntity<List<JobResponse>> searchJobs(
+    @Operation(summary = "Search jobs (alias)", description = "Alias for GET /api/v1/jobs with the same filter/pagination support.")
+    public ResponseEntity<PagedJobResponse> searchJobs(
             @Valid JobSearchRequest request,
             Authentication authentication
     ) {
@@ -72,25 +92,40 @@ public class JobResource {
 
     @GetMapping("/me")
     @PreAuthorize("hasRole('RECRUITER')")
-    public ResponseEntity<List<JobResponse>> getMyJobs(
+    @Operation(summary = "Get my posted jobs", description = "Recruiter fetches their own job postings with optional status filter.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Recruiter jobs fetched"),
+            @ApiResponse(responseCode = "403", description = "Only recruiters can access this endpoint")
+    })
+    public ResponseEntity<PagedJobResponse> getMyJobs(
             Authentication authentication,
-            @RequestParam(required = false) JobStatus status
+            @RequestParam(required = false) JobStatus status,
+            @RequestParam(required = false) @Parameter(description = "Page number (0-indexed)") Integer page,
+            @RequestParam(required = false) @Parameter(description = "Page size") Integer size
     ) {
         AuthenticatedUser currentUser = currentUser(authentication);
         JobSearchRequest request = new JobSearchRequest();
         request.setPostedBy(currentUser.userId());
         request.setStatus(status);
+        request.setPage(page);
+        request.setSize(size);
         return ResponseEntity.ok(jobService.findJobs(request, currentUser));
     }
 
     @GetMapping("/{jobId}")
+    @Operation(summary = "Get job details by ID", description = "Public: view OPEN job details (increments view count). Recruiter/Admin: view own non-open jobs.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Job details fetched"),
+            @ApiResponse(responseCode = "404", description = "Job not found"),
+            @ApiResponse(responseCode = "403", description = "Access denied for non-open job")
+    })
     public ResponseEntity<JobResponse> getJobById(@PathVariable Long jobId, Authentication authentication) {
         return ResponseEntity.ok(jobService.getJobById(jobId, currentUserIfPresent(authentication)));
     }
 
     @GetMapping("/category/{category}")
     @Hidden
-    public ResponseEntity<List<JobResponse>> getJobsByCategory(
+    public ResponseEntity<PagedJobResponse> getJobsByCategory(
             @PathVariable String category,
             Authentication authentication
     ) {
@@ -101,7 +136,7 @@ public class JobResource {
 
     @GetMapping("/location/{location}")
     @Hidden
-    public ResponseEntity<List<JobResponse>> getJobsByLocation(
+    public ResponseEntity<PagedJobResponse> getJobsByLocation(
             @PathVariable String location,
             Authentication authentication
     ) {
@@ -112,7 +147,8 @@ public class JobResource {
 
     @GetMapping("/recruiter/{recruiterId}")
     @PreAuthorize("hasRole('RECRUITER')")
-    public ResponseEntity<List<JobResponse>> getJobsByRecruiter(
+    @Operation(summary = "Get recruiter's jobs by recruiter ID", description = "Recruiter fetches their own jobs by recruiter ID. Supports optional status filter.")
+    public ResponseEntity<PagedJobResponse> getJobsByRecruiter(
             Authentication authentication,
             @PathVariable UUID recruiterId,
             @RequestParam(required = false) JobStatus status
@@ -127,6 +163,13 @@ public class JobResource {
 
     @PutMapping("/{jobId}")
     @PreAuthorize("hasRole('RECRUITER')")
+    @Operation(summary = "Update a job posting", description = "Recruiter updates one of their own jobs.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Job updated"),
+            @ApiResponse(responseCode = "400", description = "Validation error"),
+            @ApiResponse(responseCode = "403", description = "Not the job owner"),
+            @ApiResponse(responseCode = "404", description = "Job not found")
+    })
     public ResponseEntity<JobResponse> updateJob(
             Authentication authentication,
             @PathVariable Long jobId,
@@ -137,21 +180,34 @@ public class JobResource {
     }
 
     @PatchMapping("/{jobId}/status")
-    @PreAuthorize("hasRole('RECRUITER')")
+    @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    @Operation(summary = "Change job status", description = "Change the status of a job. Valid transitions: OPEN→PAUSED, OPEN→CLOSED, PAUSED→OPEN, PAUSED→CLOSED.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Status changed"),
+            @ApiResponse(responseCode = "400", description = "Invalid status transition"),
+            @ApiResponse(responseCode = "403", description = "Not the job owner or admin"),
+            @ApiResponse(responseCode = "404", description = "Job not found")
+    })
     public ResponseEntity<JobResponse> changeJobStatus(
             Authentication authentication,
             @PathVariable Long jobId,
-            @RequestParam JobStatus status
+            @RequestParam @Parameter(description = "Target status: OPEN, PAUSED, CLOSED") JobStatus status
     ) {
         AuthenticatedUser currentUser = currentUser(authentication);
-        return ResponseEntity.ok(jobService.changeStatus(jobId, currentUser.userId(), status));
+        return ResponseEntity.ok(jobService.changeStatus(jobId, currentUser, status));
     }
 
     @DeleteMapping("/{jobId}")
-    @PreAuthorize("hasRole('RECRUITER')")
+    @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    @Operation(summary = "Soft-delete a job", description = "Soft-deletes a job (sets status to DELETED). The job becomes invisible to all users.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Job deleted"),
+            @ApiResponse(responseCode = "403", description = "Not the job owner or admin"),
+            @ApiResponse(responseCode = "404", description = "Job not found")
+    })
     public ResponseEntity<Void> deleteJob(Authentication authentication, @PathVariable Long jobId) {
         AuthenticatedUser currentUser = currentUser(authentication);
-        jobService.deleteJob(jobId, currentUser.userId());
+        jobService.deleteJob(jobId, currentUser);
         return ResponseEntity.noContent().build();
     }
 
@@ -190,6 +246,26 @@ public class JobResource {
     public ResponseEntity<Long> getClosedJobCount(Authentication authentication, @PathVariable UUID recruiterId) {
         assertOwnRecruiter(currentUser(authentication), recruiterId);
         return ResponseEntity.ok(jobService.getRecruiterJobCountByStatus(recruiterId, JobStatus.CLOSED));
+    }
+
+    // ── Internal endpoints for inter-service analytics calls ──
+
+    @GetMapping("/internal/recruiter/{recruiterId}")
+    @Hidden
+    public ResponseEntity<List<JobResponse>> getRecruiterJobsInternal(@PathVariable UUID recruiterId) {
+        return ResponseEntity.ok(jobService.getAllJobsByRecruiter(recruiterId));
+    }
+
+    @GetMapping("/internal/all")
+    @Hidden
+    public ResponseEntity<List<JobResponse>> getAllJobsInternal() {
+        return ResponseEntity.ok(jobService.getAllNonDeletedJobs());
+    }
+
+    @GetMapping("/internal/{jobId}")
+    @Hidden
+    public ResponseEntity<JobResponse> getJobByIdInternal(@PathVariable Long jobId) {
+        return ResponseEntity.ok(jobService.getJobById(jobId, null));
     }
 
     private AuthenticatedUser currentUser(Authentication authentication) {

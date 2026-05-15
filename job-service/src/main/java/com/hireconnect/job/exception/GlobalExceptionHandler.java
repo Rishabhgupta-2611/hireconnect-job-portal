@@ -42,6 +42,13 @@ public class GlobalExceptionHandler {
         return problemDetail;
     }
 
+    @ExceptionHandler(IllegalStatusTransitionException.class)
+    public ProblemDetail handleIllegalStatusTransition(IllegalStatusTransitionException ex, HttpServletRequest request) {
+        ProblemDetail problemDetail = problemDetail(HttpStatus.CONFLICT, "Invalid Status Transition", ex.getMessage(), request);
+        problemDetail.setProperty("timestamp", LocalDateTime.now());
+        return problemDetail;
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException ex, HttpServletRequest request) {
         ProblemDetail problemDetail = problemDetail(
@@ -50,6 +57,20 @@ public class GlobalExceptionHandler {
                 "A job with conflicting data already exists",
                 request
         );
+        problemDetail.setProperty("timestamp", LocalDateTime.now());
+        return problemDetail;
+    }
+
+    @ExceptionHandler(SubscriptionLimitExceededException.class)
+    public ProblemDetail handleSubscriptionLimitExceeded(SubscriptionLimitExceededException ex, HttpServletRequest request) {
+        ProblemDetail problemDetail = problemDetail(HttpStatus.FORBIDDEN, "Subscription Limit Reached", ex.getMessage(), request);
+        problemDetail.setProperty("timestamp", LocalDateTime.now());
+        return problemDetail;
+    }
+
+    @ExceptionHandler(DownstreamServiceException.class)
+    public ProblemDetail handleDownstreamServiceException(DownstreamServiceException ex, HttpServletRequest request) {
+        ProblemDetail problemDetail = problemDetail(HttpStatus.SERVICE_UNAVAILABLE, "Service Unavailable", ex.getMessage(), request);
         problemDetail.setProperty("timestamp", LocalDateTime.now());
         return problemDetail;
     }

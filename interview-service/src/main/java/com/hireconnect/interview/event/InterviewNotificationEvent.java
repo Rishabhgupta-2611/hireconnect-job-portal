@@ -29,4 +29,8 @@ public class InterviewNotificationEvent implements Serializable {
     private InterviewStatus status;
 
     private String message;
+
+    private String eventType;
+
+    private LocalDateTime createdAt;
 }

@@ -6,17 +6,17 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
 
   data:
     redis:
-      host: redis
-      port: 6379
+      host: ${SPRING_REDIS_HOST:redis}
+      port: ${SPRING_REDIS_PORT:6379}
       password: ${SPRING_REDIS_PASSWORD:}
 
   rabbitmq:
-    host: rabbitmq
-    port: 5672
+    host: ${SPRING_RABBITMQ_HOST:rabbitmq}
+    port: ${SPRING_RABBITMQ_PORT:5672}
     username: ${SPRING_RABBITMQ_USERNAME}
     password: ${SPRING_RABBITMQ_PASSWORD}
 
@@ -28,4 +28,10 @@ eureka:
     hostname: profile-service
 
 job-service:
-  url: http://job-service:8083
+  url: ${JOB_SERVICE_URL:http://job-service:8083}
+
+app:
+  storage:
+    upload-dir: ${APP_STORAGE_UPLOAD_DIR:/app/uploads}
+  seed:
+    enabled: ${APP_SEED_ENABLED:false}

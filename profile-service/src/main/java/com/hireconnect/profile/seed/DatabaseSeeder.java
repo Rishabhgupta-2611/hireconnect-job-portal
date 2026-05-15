@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -16,7 +17,8 @@ import java.util.UUID;
 @Component
 @RequiredArgsConstructor
 @Slf4j
-@ConditionalOnProperty(prefix = "app.seed", name = "enabled", havingValue = "true")
+@Profile({"local", "dev", "seed"})
+@ConditionalOnProperty(prefix = "seed.profile", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class DatabaseSeeder implements CommandLineRunner {
 
     private final CandidateProfileRepository candidateRepository;

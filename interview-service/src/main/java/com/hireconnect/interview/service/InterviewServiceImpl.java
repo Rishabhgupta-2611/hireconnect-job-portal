@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -45,6 +46,8 @@ public class InterviewServiceImpl implements InterviewService {
     private final InterviewRepository interviewRepository;
     private final ApplicationServiceClient applicationServiceClient;
     private final RabbitTemplate rabbitTemplate;
+
+    // ─── Schedule ──────────────────────────────────────────────────────
 
     @Override
     @Transactional
@@ -78,23 +81,155 @@ public class InterviewServiceImpl implements InterviewService {
                 saved.getApplicationId(),
                 new ApplicationStatusUpdateRequest(ApplicationStatus.INTERVIEW_SCHEDULED)
         );
-        publishEvent(saved, "interview.scheduled", "Interview scheduled for " + saved.getScheduledAt());
+        publishEvent(saved, "interview.scheduled", "INTERVIEW_SCHEDULED",
+                "Interview scheduled for " + saved.getScheduledAt());
         return toResponse(saved);
     }
 
+    // ─── Confirm ───────────────────────────────────────────────────────
+
     @Override
-    public List<InterviewResponse> getAllInterviews() {
-        return interviewRepository.findAllByOrderByScheduledAtAsc()
-                .stream()
-                .map(this::toResponse)
-                .toList();
+    @Transactional
+    public InterviewResponse confirmInterview(UUID interviewId, AuthenticatedUser currentUser) {
+        ensureCandidate(currentUser);
+        Interview interview = getInterview(interviewId);
+        assertOwnCandidate(currentUser, interview.getCandidateId());
+
+        if (interview.getStatus() == InterviewStatus.CONFIRMED) {
+            return toResponse(interview);
+        }
+        assertValidTransition(interview.getStatus(), InterviewStatus.CONFIRMED);
+
+        interview.setStatus(InterviewStatus.CONFIRMED);
+        Interview saved = interviewRepository.save(interview);
+        publishEvent(saved, "interview.confirmed", "INTERVIEW_CONFIRMED", "Interview confirmed");
+        return toResponse(saved);
     }
+
+    // ─── Reschedule ────────────────────────────────────────────────────
+
+    @Override
+    @Transactional
+    public InterviewResponse rescheduleInterview(
+            UUID interviewId,
+            RescheduleRequest request,
+            AuthenticatedUser currentUser
+    ) {
+        Interview interview = getInterview(interviewId);
+        assertCanReschedule(currentUser, interview);
+
+        if (request.getNewScheduledAt().equals(interview.getScheduledAt())) {
+            return toResponse(interview);
+        }
+
+        if (interview.getStatus().isTerminal()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Terminal interviews cannot be rescheduled");
+        }
+
+        ensureRecruiterSlotAvailable(interview.getRecruiterId(), request.getNewScheduledAt(), interview.getInterviewId());
+        interview.setScheduledAt(request.getNewScheduledAt());
+        interview.setStatus(InterviewStatus.RESCHEDULED);
+
+        Interview saved = interviewRepository.save(interview);
+        publishEvent(saved, "interview.rescheduled", "INTERVIEW_RESCHEDULED",
+                "Interview rescheduled to " + saved.getScheduledAt());
+        return toResponse(saved);
+    }
+
+    // ─── Cancel ────────────────────────────────────────────────────────
+
+    @Override
+    @Transactional
+    public InterviewResponse cancelInterview(UUID interviewId, AuthenticatedUser currentUser) {
+        Interview interview = getInterview(interviewId);
+
+        if (isCandidate(currentUser)) {
+            assertOwnCandidate(currentUser, interview.getCandidateId());
+        } else if (isRecruiter(currentUser)) {
+            assertOwnRecruiter(currentUser, interview.getRecruiterId());
+        } else {
+            throw new AccessDeniedException("Only the assigned candidate or recruiter can cancel this interview");
+        }
+
+        if (interview.getStatus() == InterviewStatus.CANCELLED) {
+            return toResponse(interview);
+        }
+
+        assertValidTransition(interview.getStatus(), InterviewStatus.CANCELLED);
+        interview.setStatus(InterviewStatus.CANCELLED);
+
+        Interview saved = interviewRepository.save(interview);
+        publishEvent(saved, "interview.cancelled", "INTERVIEW_CANCELLED", "Interview cancelled");
+        return toResponse(saved);
+    }
+
+    // ─── Complete ──────────────────────────────────────────────────────
+
+    @Override
+    @Transactional
+    public InterviewResponse completeInterview(UUID interviewId, AuthenticatedUser currentUser) {
+        ensureRecruiter(currentUser);
+        Interview interview = getInterview(interviewId);
+        assertOwnRecruiter(currentUser, interview.getRecruiterId());
+
+        if (interview.getStatus() == InterviewStatus.COMPLETED) {
+            return toResponse(interview);
+        }
+
+        assertValidTransition(interview.getStatus(), InterviewStatus.COMPLETED);
+        interview.setStatus(InterviewStatus.COMPLETED);
+
+        Interview saved = interviewRepository.save(interview);
+        publishEvent(saved, "interview.completed", "INTERVIEW_COMPLETED", "Interview completed");
+        return toResponse(saved);
+    }
+
+    // ─── Feedback ──────────────────────────────────────────────────────
+
+    @Override
+    @Transactional
+    public InterviewResponse updateFeedback(
+            UUID interviewId,
+            FeedbackUpdateRequest request,
+            AuthenticatedUser currentUser
+    ) {
+        ensureRecruiter(currentUser);
+        Interview interview = getInterview(interviewId);
+        assertOwnRecruiter(currentUser, interview.getRecruiterId());
+
+        if (interview.getStatus() != InterviewStatus.COMPLETED) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Feedback can be added only after the interview is marked COMPLETED"
+            );
+        }
+
+        interview.setFeedback(normalizeRequired(request.getFeedback(), "Feedback is required"));
+        Interview saved = interviewRepository.save(interview);
+        publishEvent(saved, "interview.feedback.updated", "INTERVIEW_FEEDBACK_UPDATED",
+                "Interview feedback updated");
+        return toResponse(saved);
+    }
+
+    // ─── Read operations ───────────────────────────────────────────────
 
     @Override
     public InterviewResponse getInterviewById(UUID interviewId, AuthenticatedUser currentUser) {
         Interview interview = getInterview(interviewId);
         assertCanAccess(currentUser, interview);
         return toResponse(interview);
+    }
+
+    @Override
+    public List<InterviewResponse> getByApplicationId(UUID applicationId, AuthenticatedUser currentUser) {
+        // Recruiters and admins can view interviews for an application
+        if (!isRecruiter(currentUser) && !isAdmin(currentUser)) {
+            throw new AccessDeniedException("Only recruiters or admins can view interviews by application");
+        }
+        return interviewRepository.findByApplicationId(applicationId)
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
     @Override
@@ -140,124 +275,30 @@ public class InterviewServiceImpl implements InterviewService {
     }
 
     @Override
-    @Transactional
-    public InterviewResponse confirmInterview(UUID interviewId, AuthenticatedUser currentUser) {
-        ensureCandidate(currentUser);
-        Interview interview = getInterview(interviewId);
-        assertOwnCandidate(currentUser, interview.getCandidateId());
-
-        if (interview.getStatus() == InterviewStatus.CONFIRMED) {
-            return toResponse(interview);
-        }
-        assertValidTransition(interview.getStatus(), InterviewStatus.CONFIRMED);
-
-        interview.setStatus(InterviewStatus.CONFIRMED);
-        Interview saved = interviewRepository.save(interview);
-        publishEvent(saved, "interview.confirmed", "Interview confirmed");
-        return toResponse(saved);
+    public List<InterviewResponse> getByStatus(InterviewStatus status) {
+        return interviewRepository.findByStatus(status)
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
     @Override
-    @Transactional
-    public InterviewResponse rescheduleInterview(
-            UUID interviewId,
-            RescheduleRequest request,
-            AuthenticatedUser currentUser
-    ) {
-        Interview interview = getInterview(interviewId);
-        assertCanReschedule(currentUser, interview);
-
-        if (request.getNewScheduledAt().equals(interview.getScheduledAt())) {
-            return toResponse(interview);
-        }
-
-        if (interview.getStatus().isTerminal()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Terminal interviews cannot be rescheduled");
-        }
-
-        ensureRecruiterSlotAvailable(interview.getRecruiterId(), request.getNewScheduledAt(), interview.getInterviewId());
-        interview.setScheduledAt(request.getNewScheduledAt());
-        interview.setStatus(InterviewStatus.RESCHEDULED);
-
-        Interview saved = interviewRepository.save(interview);
-        publishEvent(saved, "interview.rescheduled", "Interview rescheduled to " + saved.getScheduledAt());
-        return toResponse(saved);
+    public List<InterviewResponse> getByDateRange(LocalDateTime start, LocalDateTime end) {
+        return interviewRepository.findByScheduledAtBetween(start, end)
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
     @Override
-    @Transactional
-    public InterviewResponse cancelInterview(UUID interviewId, AuthenticatedUser currentUser) {
-        Interview interview = getInterview(interviewId);
-
-        if (isCandidate(currentUser)) {
-            assertOwnCandidate(currentUser, interview.getCandidateId());
-        } else if (isRecruiter(currentUser)) {
-            assertOwnRecruiter(currentUser, interview.getRecruiterId());
-        } else {
-            throw new AccessDeniedException("Only the assigned candidate or recruiter can cancel this interview");
-        }
-
-        if (interview.getStatus() == InterviewStatus.CANCELLED) {
-            return toResponse(interview);
-        }
-
-        assertValidTransition(interview.getStatus(), InterviewStatus.CANCELLED);
-        interview.setStatus(InterviewStatus.CANCELLED);
-
-        Interview saved = interviewRepository.save(interview);
-        publishEvent(saved, "interview.status.updated", "Interview cancelled");
-        return toResponse(saved);
+    public List<InterviewResponse> getAllInterviewsForAdmin() {
+        return interviewRepository.findAllByOrderByScheduledAtAsc()
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
-    @Override
-    @Transactional
-    public InterviewResponse updateStatus(
-            UUID interviewId,
-            InterviewStatus status,
-            AuthenticatedUser currentUser
-    ) {
-        ensureRecruiter(currentUser);
-        Interview interview = getInterview(interviewId);
-        assertOwnRecruiter(currentUser, interview.getRecruiterId());
-
-        if (status == InterviewStatus.RESCHEDULED) {
-            throw new IllegalArgumentException("Use the reschedule endpoint to mark an interview as RESCHEDULED");
-        }
-        if (interview.getStatus() == status) {
-            return toResponse(interview);
-        }
-
-        assertValidTransition(interview.getStatus(), status);
-        interview.setStatus(status);
-
-        Interview saved = interviewRepository.save(interview);
-        publishEvent(saved, "interview.status.updated", "Interview status updated to " + saved.getStatus());
-        return toResponse(saved);
-    }
-
-    @Override
-    @Transactional
-    public InterviewResponse updateFeedback(
-            UUID interviewId,
-            FeedbackUpdateRequest request,
-            AuthenticatedUser currentUser
-    ) {
-        ensureRecruiter(currentUser);
-        Interview interview = getInterview(interviewId);
-        assertOwnRecruiter(currentUser, interview.getRecruiterId());
-
-        if (interview.getStatus() != InterviewStatus.COMPLETED) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Feedback can be added only after the interview is marked COMPLETED"
-            );
-        }
-
-        interview.setFeedback(normalizeRequired(request.getFeedback(), "Feedback is required"));
-        Interview saved = interviewRepository.save(interview);
-        publishEvent(saved, "interview.feedback.updated", "Interview feedback updated");
-        return toResponse(saved);
-    }
+    // ─── Private helpers ───────────────────────────────────────────────
 
     private Interview getInterview(UUID interviewId) {
         return interviewRepository.findById(interviewId)
@@ -294,7 +335,7 @@ public class InterviewServiceImpl implements InterviewService {
         }
     }
 
-    private void ensureRecruiterSlotAvailable(UUID recruiterId, java.time.LocalDateTime scheduledAt, UUID currentInterviewId) {
+    private void ensureRecruiterSlotAvailable(UUID recruiterId, LocalDateTime scheduledAt, UUID currentInterviewId) {
         boolean slotTaken = currentInterviewId == null
                 ? interviewRepository.existsByRecruiterIdAndScheduledAtAndStatusNotIn(
                         recruiterId,
@@ -333,7 +374,7 @@ public class InterviewServiceImpl implements InterviewService {
         }
     }
 
-    private void publishEvent(Interview interview, String routingKey, String message) {
+    private void publishEvent(Interview interview, String routingKey, String eventType, String message) {
         try {
             rabbitTemplate.convertAndSend(
                     RabbitMQConfig.NOTIFICATION_EXCHANGE,
@@ -345,7 +386,9 @@ public class InterviewServiceImpl implements InterviewService {
                             interview.getRecruiterId(),
                             interview.getScheduledAt(),
                             interview.getStatus(),
-                            message
+                            message,
+                            eventType,
+                            LocalDateTime.now()
                     )
             );
         } catch (Exception ex) {

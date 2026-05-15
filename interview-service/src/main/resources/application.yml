@@ -22,6 +22,11 @@ spring:
     compatibility-verifier:
       enabled: false
 
+  rabbitmq:
+    listener:
+      simple:
+        default-requeue-rejected: false
+
 jwt:
   secret: ${JWT_SECRET}
 

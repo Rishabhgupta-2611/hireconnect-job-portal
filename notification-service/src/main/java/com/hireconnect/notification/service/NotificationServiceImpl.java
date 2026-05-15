@@ -110,6 +110,29 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     @Transactional
+    public void markAllAsRead(AuthenticatedUser currentUser) {
+        List<Notification> unread =
+                notificationRepository.findByUserIdAndReadAtIsNull(currentUser.userId());
+
+        if (unread.isEmpty()) {
+            return;
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        unread.forEach(n -> n.setReadAt(now));
+        notificationRepository.saveAll(unread);
+    }
+
+    @Override
+    @Transactional
+    public void deleteNotification(UUID notificationId, AuthenticatedUser currentUser) {
+        Notification notification = getNotification(notificationId);
+        assertCanAccess(currentUser, notification);
+        notificationRepository.delete(notification);
+    }
+
+    @Override
+    @Transactional
     public NotificationResponse updateStatus(
             UUID notificationId,
             NotificationStatusUpdateRequest request,
@@ -255,6 +278,8 @@ public class NotificationServiceImpl implements NotificationService {
     @Transactional
     public void handleInterviewEvent(Map<String, Object> payload, String routingKey) {
         UUID candidateId = parseUuid(payload.get("candidateId"));
+        UUID recruiterId = parseUuid(payload.get("recruiterId"));
+
         if (candidateId == null) {
             log.warn("Skipping interview notification because candidateId is missing: {}", payload);
             return;
@@ -268,6 +293,9 @@ public class NotificationServiceImpl implements NotificationService {
         NotificationType type = switch (routingKey) {
             case "interview.scheduled" -> NotificationType.INTERVIEW_SCHEDULED;
             case "interview.rescheduled" -> NotificationType.INTERVIEW_RESCHEDULED;
+            case "interview.confirmed" -> NotificationType.INTERVIEW_CONFIRMED;
+            case "interview.cancelled" -> NotificationType.INTERVIEW_CANCELLED;
+            case "interview.completed" -> NotificationType.INTERVIEW_COMPLETED;
             default -> NotificationType.INTERVIEW_STATUS_UPDATED;
         };
 
@@ -275,11 +303,29 @@ public class NotificationServiceImpl implements NotificationService {
             case "interview.scheduled" -> "Interview Scheduled";
             case "interview.rescheduled" -> "Interview Rescheduled";
             case "interview.confirmed" -> "Interview Confirmed";
+            case "interview.cancelled" -> "Interview Cancelled";
+            case "interview.completed" -> "Interview Completed";
             case "interview.status.updated" -> "Interview Status Updated";
             default -> "Interview Update";
         };
 
+        // Notify candidate
         saveEventNotification(candidateId, type, title, message);
+
+        // Notify recruiter for confirmed / cancelled events
+        if (recruiterId != null
+                && ("interview.confirmed".equals(routingKey) || "interview.cancelled".equals(routingKey))) {
+            saveEventNotification(recruiterId, type, title,
+                    "A candidate's interview has been " + routingKey.replace("interview.", ""));
+        }
+    }
+
+    @Override
+    @Transactional
+    public void handleJobEvent(String message) {
+        // Job-service sends a plain string message to the job-notification-queue.
+        // We log it as a system-level event; no specific userId is attached.
+        log.info("Received job event: {}", message);
     }
 
     private void saveEventNotification(UUID userId, NotificationType type, String title, String message) {

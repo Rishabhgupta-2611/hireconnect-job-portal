@@ -77,7 +77,7 @@ public class ProfileServiceImpl implements ProfileService {
                 .map(this::toEnvelope)
                 .orElseGet(() -> recruiterRepository.findByUserId(userId)
                         .map(this::toEnvelope)
-                        .orElseThrow(() -> new ProfileNotFoundException("Profile not found for userId: " + userId)));
+                        .orElse(ProfileEnvelopeResponse.builder().build()));
     }
 
     @Override

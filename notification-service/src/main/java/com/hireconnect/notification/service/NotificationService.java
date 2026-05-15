@@ -35,7 +35,13 @@ public interface NotificationService {
 
     long getUnreadCount(AuthenticatedUser currentUser);
 
+    void markAllAsRead(AuthenticatedUser currentUser);
+
+    void deleteNotification(UUID notificationId, AuthenticatedUser currentUser);
+
     void handleApplicationEvent(Map<String, Object> payload, String routingKey);
 
     void handleInterviewEvent(Map<String, Object> payload, String routingKey);
+
+    void handleJobEvent(String message);
 }

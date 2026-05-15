@@ -37,3 +37,6 @@ app:
     mail:
       enabled: ${APP_NOTIFICATIONS_MAIL_ENABLED:false}
       from-address: ${APP_NOTIFICATIONS_MAIL_FROM_ADDRESS:no-reply@hireconnect.local}
+
+profile-service:
+  url: ${PROFILE_SERVICE_URL:http://profile-service:8082}

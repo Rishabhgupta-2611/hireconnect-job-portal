@@ -7,7 +7,9 @@ import com.hireconnect.profile.config.SecurityConfig;
 import com.hireconnect.profile.dto.AddressDto;
 import com.hireconnect.profile.dto.CandidateProfileRequest;
 import com.hireconnect.profile.dto.CandidateProfileResponse;
+import com.hireconnect.profile.dto.ProfileBootstrapRequest;
 import com.hireconnect.profile.dto.ProfileEnvelopeResponse;
+import com.hireconnect.profile.dto.RecruiterProfileResponse;
 import com.hireconnect.profile.exception.GlobalExceptionHandler;
 import com.hireconnect.profile.service.ProfileService;
 import com.hireconnect.profile.util.ResumeParser;
@@ -50,6 +52,7 @@ class ProfileResourceTest {
 
     private static final String JWT_SECRET = "test-secret-key-test-secret-key-12345";
 
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -61,6 +64,9 @@ class ProfileResourceTest {
 
     @MockBean
     private ResumeParser resumeParser;
+
+    @MockBean
+    private com.hireconnect.profile.service.FileStorageService fileStorageService;
 
     @Test
     void createCandidateProfileReturnsCreated() throws Exception {
@@ -106,6 +112,48 @@ class ProfileResourceTest {
                 .andExpect(header().string(HttpHeaders.LOCATION, "http://localhost/api/v1/profiles/candidates/" + userId))
                 .andExpect(jsonPath("$.userId").value(userId.toString()))
                 .andExpect(jsonPath("$.skills[0]").value("Java"));
+    }
+
+    @Test
+    void createOwnRecruiterProfileReturnsCreated() throws Exception {
+        UUID userId = UUID.randomUUID();
+        ProfileBootstrapRequest request = ProfileBootstrapRequest.builder()
+                .fullName("Riya Sharma")
+                .email("riya.sharma@hireconnect.com")
+                .mobile("9876543210")
+                .location("Mumbai")
+                .companyName("HireConnect")
+                .companySize("201-500")
+                .industry("Recruitment")
+                .website("https://hireconnect.com")
+                .build();
+
+        RecruiterProfileResponse response = RecruiterProfileResponse.builder()
+                .profileId(UUID.randomUUID())
+                .userId(userId)
+                .role("RECRUITER")
+                .fullName(request.getFullName())
+                .email(request.getEmail())
+                .mobile(request.getMobile())
+                .companyName(request.getCompanyName())
+                .companySize(request.getCompanySize())
+                .industry(request.getIndustry())
+                .website(request.getWebsite())
+                .officeLocation(request.getLocation())
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        when(profileService.createRecruiterProfile(eq(userId), any())).thenReturn(response);
+
+        mockMvc.perform(post("/api/v1/profiles")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken(userId, request.getEmail(), "RECRUITER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(request)))
+                .andExpect(status().isCreated())
+                .andExpect(header().string(HttpHeaders.LOCATION, "http://localhost/api/v1/profiles/recruiters/" + userId))
+                .andExpect(jsonPath("$.userId").value(userId.toString()))
+                .andExpect(jsonPath("$.companyName").value("HireConnect"));
     }
 
     @Test
@@ -198,6 +246,24 @@ class ProfileResourceTest {
     }
 
     @Test
+    void createCandidateProfileWithMismatchedEmailReturnsForbidden() throws Exception {
+        UUID userId = UUID.randomUUID();
+        CandidateProfileRequest request = CandidateProfileRequest.builder()
+                .fullName("Amit Patel")
+                .email("different@email.com")
+                .mobile("7654321098")
+                .build();
+
+        mockMvc.perform(post("/api/v1/profiles/candidates")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken(userId, "amit.patel@email.com", "CANDIDATE"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(request)))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(profileService);
+    }
+
+    @Test
     void createCandidateProfileWithInvalidPayloadReturnsBadRequest() throws Exception {
         UUID userId = UUID.randomUUID();
         CandidateProfileRequest request = CandidateProfileRequest.builder()
@@ -212,6 +278,22 @@ class ProfileResourceTest {
                         .content(objectMapper.writeValueAsBytes(request)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("Validation Failed"));
+    }
+
+    @Test
+    void parseResumeWithoutFileReturnsBadRequest() throws Exception {
+        UUID userId = UUID.randomUUID();
+
+        mockMvc.perform(post("/api/v1/profiles/resume/parse")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken(userId, "candidate@email.com", "CANDIDATE")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Resume file is required"));
+    }
+
+    @Test
+    void unauthenticatedSavedJobsRequestReturnsUnauthorized() throws Exception {
+        mockMvc.perform(get("/api/v1/profiles/saved-jobs"))
+                .andExpect(status().isForbidden());
     }
 
     private String bearerToken(UUID userId, String email, String role) {

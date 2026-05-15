@@ -27,9 +27,15 @@ spring:
       simple:
         default-requeue-rejected: false
 
-  cloud:
-    compatibility-verifier:
-      enabled: false
+  elasticsearch:
+    uris: ${SPRING_ELASTICSEARCH_URIS:http://localhost:9200}
+    connection-timeout: 30s
+    socket-timeout: 60s
+
+  data:
+    elasticsearch:
+      repositories:
+        enabled: true
 
 jwt:
   secret: ${JWT_SECRET}
@@ -41,6 +47,7 @@ eureka:
     fetch-registry: true
     healthcheck:
       enabled: true
+
   instance:
     instance-id: ${spring.application.name}:${server.port}
     prefer-ip-address: false
@@ -57,6 +64,7 @@ management:
     web:
       exposure:
         include: health,info
+
   endpoint:
     health:
       show-details: when-authorized
@@ -67,6 +75,7 @@ management:
           include: livenessState,ping
         readiness:
           include: readinessState,db,diskSpace
+
   health:
     elasticsearch:
       enabled: false
@@ -78,3 +87,6 @@ app:
     enabled: ${APP_SEED_ENABLED:false}
   search:
     reindex-on-startup: ${APP_SEARCH_REINDEX_ON_STARTUP:false}
+
+subscription-service:
+  url: ${SUBSCRIPTION_SERVICE_URL:http://localhost:8087}

@@ -112,6 +112,48 @@ class SubscriptionResourceIntegrationTest {
     }
 
     @Test
+    void creatingSubscriptionWithoutPlanReturnsValidationError() throws Exception {
+        mockMvc.perform(post("/api/v1/subscriptions")
+                        .header("Authorization", bearerToken(UUID.randomUUID(), "RECRUITER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("paymentMode", "CARD"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error", is("Validation Failed")))
+                .andExpect(jsonPath("$.messages.plan", is("Subscription plan is required")));
+    }
+
+    @Test
+    void protectedEndpointsRejectRequestsWithoutToken() throws Exception {
+        mockMvc.perform(get("/api/v1/subscriptions/me"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void creatingSecondActiveSubscriptionReturnsConflict() throws Exception {
+        UUID recruiterId = UUID.randomUUID();
+        String token = bearerToken(recruiterId, "RECRUITER");
+        String requestBody = objectMapper.writeValueAsString(Map.of(
+                "plan", "PROFESSIONAL",
+                "paymentMode", "CARD"
+        ));
+
+        mockMvc.perform(post("/api/v1/subscriptions")
+                        .header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/v1/subscriptions")
+                        .header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", is(
+                        "Recruiter already has an active subscription. Use the change-plan endpoint to upgrade or downgrade."
+                )));
+    }
+
+    @Test
     void recruiterCanUpgradeAndCancelSubscription() throws Exception {
         UUID recruiterId = UUID.randomUUID();
         String token = bearerToken(recruiterId, "RECRUITER");

@@ -34,3 +34,6 @@ app:
     enabled: false
   search:
     reindex-on-startup: false
+
+subscription-service:
+  url: http://localhost:8087
